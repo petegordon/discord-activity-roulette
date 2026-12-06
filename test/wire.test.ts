@@ -16,6 +16,7 @@
  * (Capture: WIRE_CAPTURE=1 npx vitest run test/wire.test.ts)
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ROLE } from "../src/net/wire";
 import fixture from "./fixtures/wire.json?raw";
 
 type Entry = Record<string, unknown>;
@@ -195,7 +196,7 @@ async function session(
   make: (who: keyof typeof KEYS, id: string, phone: boolean) => Promise<{ join(): Promise<void>; leave(): void } & Record<string, Handler>>,
 ) {
   const { playerIdFromKey } = await import("../src/net/identityKey");
-  const { remoteLink, parseRemoteLink } = await import("../src/remote/link");
+  const { phoneControllerLink, parsePhoneControllerLink } = await import("../src/phone-controller/link");
   const ids = {
     alice: await playerIdFromKey(KEYS.alice),
     bob: await playerIdFromKey(KEYS.bob),
@@ -216,9 +217,9 @@ async function session(
   await step();
 
   // Bob binds a phone: the table makes the link the QR code carries.
-  const link = remoteLink("WIRE01", "relay", KEYS.phone, "https://roulette.housetandem.com");
-  note({ kind: "link", link, parsed: parseRemoteLink(link) });
-  (bob.pair as (id: string) => void)(ids.phone);
+  const link = phoneControllerLink("WIRE01", "relay", KEYS.phone, "https://roulette.housetandem.com");
+  note({ kind: "link", link, parsed: parsePhoneControllerLink(link) });
+  (bob.bindPlayerControllerSlot as (id: string) => void)(ids.phone);
   await step();
 
   // The phone opens the link, connects and says hello.
@@ -240,7 +241,7 @@ async function session(
   await step();
 
   // Bob unbinds the phone; the phone and then everyone else leaves.
-  (bob.unpair as () => void)();
+  (bob.unbindPlayerControllerSlot as () => void)();
   await step();
   phone.leave();
   await step();
@@ -401,10 +402,10 @@ describe("the wire is unchanged", () => {
 
     await session(log, names, (e) => log.push({ on: "table", ...e }), async (name, id, phone) => {
       const transport = phone
-        ? new RelayTransport(room, id, KEYS[name], "/api", { role: "remote" })
+        ? new RelayTransport(room, id, KEYS[name], "/api", { role: ROLE.phoneController })
         : new RelayTransport(room, id, KEYS[name], "/api", { ticket: await roomTicket(SECRET, room, id) });
-      const self = { id, key: KEYS[name], name: phone ? "remote" : name };
-      return (phone ? new Room(transport, self, Date.now, "remote") : new Room(transport, self)) as never;
+      const self = { id, key: KEYS[name], name: phone ? "phone controller" : name };
+      return (phone ? new Room(transport, self, Date.now, ROLE.phoneController) : new Room(transport, self)) as never;
     });
 
     await check("relay", log);
@@ -417,9 +418,9 @@ describe("the wire is unchanged", () => {
     const { Room } = await import("../src/net/room");
 
     await session(log, peerNet.names, (e) => log.push({ on: "table", ...e }), async (name, id, phone) => {
-      const transport = phone ? new PeerJsTransport("WIRE01", id, KEYS[name], {}, "remote") : new PeerJsTransport("WIRE01", id, KEYS[name], {});
-      const self = { id, key: KEYS[name], name: phone ? "remote" : name };
-      return (phone ? new Room(transport, self, Date.now, "remote") : new Room(transport, self)) as never;
+      const transport = phone ? new PeerJsTransport("WIRE01", id, KEYS[name], {}, ROLE.phoneController) : new PeerJsTransport("WIRE01", id, KEYS[name], {});
+      const self = { id, key: KEYS[name], name: phone ? "phone controller" : name };
+      return (phone ? new Room(transport, self, Date.now, ROLE.phoneController) : new Room(transport, self)) as never;
     });
 
     await check("peerjs", log);

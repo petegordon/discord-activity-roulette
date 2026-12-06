@@ -1,4 +1,4 @@
-import "../remote/remote.css";
+import "../phone-controller/phone-controller.css";
 import "../practice/demo.css";
 import "../practice/practice.css";
 import "./calibrate.css";
@@ -30,7 +30,7 @@ import type { SpinInput, SpinPlan } from "../wheel/spin";
 /**
  * Calibrate: the player shows us how they twist and how they flick, we judge
  * each move out loud against the defaults, then fit a MotionProfile to them
- * (profile.ts) and save it on the phone. The game, the phone remote and the
+ * (profile.ts) and save it on the phone. The game, the phone controller and the
  * practice page all pick it up. Then a try-out spin, judged against the
  * new profile. Nothing here talks to a room.
  */

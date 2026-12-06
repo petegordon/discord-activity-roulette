@@ -1,4 +1,4 @@
-import "../remote/remote.css";
+import "../phone-controller/phone-controller.css";
 import "./demo.css";
 import "./practice.css";
 import { WheelAudio } from "../audio";

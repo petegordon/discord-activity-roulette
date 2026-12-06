@@ -14,7 +14,8 @@ import type { Transport } from "./net/transport";
 import { startDiscord, type DiscordSession } from "./platform/discord";
 import { apiBase, debug, inDiscord, transportChoice } from "./platform/env";
 import { inviteLink, standaloneRoom, storedName, storeName } from "./platform/identity";
-import { remoteLink } from "./remote/link";
+import { phoneControllerAvailable, phoneControllerIdOf } from "./net/wire";
+import { phoneControllerLink } from "./phone-controller/link";
 import { WheelScene } from "./render/scene";
 import { UI } from "./ui";
 import { buttonSpin } from "./wheel/spin";
@@ -23,8 +24,8 @@ import { buttonSpin } from "./wheel/spin";
 const SPIN_ACK_TIMEOUT_MS = 4_000;
 /** Let the result callout breathe before the next spin. */
 const AFTER_LANDING_MS = 1_600;
-/** Don't re-send a pairing the host hasn't reflected yet more often than this. */
-const REPAIR_MS = 3_000;
+/** Don't re-send a bind the host hasn't reflected yet more often than this. */
+const REBIND_MS = 3_000;
 
 async function boot() {
   const audio = new WheelAudio();
@@ -33,8 +34,8 @@ async function boot() {
   let room: Room | null = null;
   let controller: SpinController | null = null;
   let discord: DiscordSession | null = null;
-  /** Our spinner remote's identity, once the 📱 sheet has been opened. */
-  let remote: { id: string; key: string; sentAt: number } | null = null;
+  /** Our phone controller's identity, once the 📱 sheet has been opened. */
+  let phoneController: { id: string; key: string; sentAt: number } | null = null;
   /** Chips placed this spin, newest last, for Undo. */
   let placed: { spot: Spot; amount: number }[] = [];
 
@@ -83,12 +84,12 @@ async function boot() {
         placed = [];
         room.clearBets();
       },
-      openRemote: () => void openRemote(false),
-      remoteNewLink: () => void openRemote(true),
-      remoteUnpair: () => {
-        room?.unpair();
-        remote = null;
-        ui.hidePair();
+      openPhoneSheet: () => void openPhoneSheet(false),
+      newPhoneControllerLink: () => void openPhoneSheet(true),
+      disconnectPhone: () => {
+        room?.unbindPlayerControllerSlot();
+        phoneController = null;
+        ui.hidePhoneSheet();
       },
     },
     audio.muted,
@@ -131,7 +132,7 @@ async function boot() {
   ui.setRoom(roomId, !inDiscord);
   // Discord lists the Terms and Privacy links on the app's own page; plain links can't leave the Activity frame.
   document.getElementById("legal-links")!.hidden = inDiscord;
-  // Motion is blocked in Discord; there the 📱 remote page has the same link.
+  // Motion is blocked in Discord; there the 📱 phone controller page has the same link.
   document.getElementById("learn")!.hidden = inDiscord;
 
   ui.status({ kind: "connecting" });
@@ -157,12 +158,20 @@ async function boot() {
   const myTurn = () => shown.phase === "betting" && shown.spinnerId === self.id && !spinning && !cooling && awaitingAck === undefined;
   const bettingOpen = () => shown.phase === "betting" && !spinning;
   const me = () => playerById(self.id);
-  /** Our paired phone is connected to the table right now. */
-  const remoteOnline = () => !!remote && me()?.remoteId === remote.id && !!me()?.remoteOnline;
-  let remoteWasOnline = false;
+  /** The host has bound our PlayerControllerSlot to the phone controller we made the link for. */
+  const slotBound = () => {
+    const mine = me();
+    return !!phoneController && !!mine && phoneControllerIdOf(mine) === phoneController.id;
+  };
+  /** Our phone controller is Available: bound to us and connected to the table right now. */
+  const phoneAvailable = () => {
+    const mine = me();
+    return slotBound() && !!mine && !!phoneControllerAvailable(mine);
+  };
+  let phoneWasAvailable = false;
 
-  /** Why the phone is the spinner here; shown on the 📱 sheet. */
-  function remoteWhy() {
+  /** Why the phone does the spinning here; shown on the 📱 sheet. */
+  function phoneSheetWhy() {
     // On Discord mobile the same phone can't be the table and the controller (leaving Discord drops the table), so ask for a second device.
     if (inDiscord && discord?.mobile) {
       return "Discord doesn't let Activities read motion sensors. Scan this with a second phone or tablet to spin the wheel with it, or use Quick spin.";
@@ -174,36 +183,36 @@ async function boot() {
     return "Scan this with another phone to spin with it, handy with this device on a stand.";
   }
 
-  function paintPair() {
-    if (!remote || !ui.pairOpen) return;
-    const link = remoteLink(roomId, transportKind, remote.key);
-    ui.showPair({
+  function paintPhoneSheet() {
+    if (!phoneController || !ui.phoneSheetOpen) return;
+    const link = phoneControllerLink(roomId, transportKind, phoneController.key);
+    ui.showPhoneSheet({
       link,
       qrSvg: renderSVG(link, { ecc: "M", border: 1 }),
-      why: remoteWhy(),
-      paired: me()?.remoteId === remote.id,
-      online: remoteOnline(),
+      why: phoneSheetWhy(),
+      slotBound: slotBound(),
+      available: phoneAvailable(),
     });
   }
 
-  /** Show the 📱 sheet, pairing a new remote first if we have none (or `fresh` asks for a new link). */
-  async function openRemote(fresh: boolean) {
+  /** Show the 📱 sheet, binding a new phone controller first if we have none (or `fresh` asks for a new link). */
+  async function openPhoneSheet(fresh: boolean) {
     if (!room) return;
-    if (fresh || !remote) {
+    if (fresh || !phoneController) {
       const { id, key } = await newIdentity();
-      remote = { id, key, sentAt: Date.now() };
-      room.pair(id);
+      phoneController = { id, key, sentAt: Date.now() };
+      room.bindPlayerControllerSlot(id);
     }
-    ui.openPair();
-    paintPair();
+    ui.openPhoneSheet();
+    paintPhoneSheet();
   }
 
-  /** The host may have lost our pairing (e.g. we were dropped and rejoined); quietly re-send it. */
-  function keepPaired() {
+  /** The host may have lost our slot (e.g. we were dropped and rejoined); quietly bind it again. */
+  function keepSlotBound() {
     const mine = me();
-    if (!remote || !mine || mine.remoteId === remote.id || Date.now() - remote.sentAt < REPAIR_MS) return;
-    remote.sentAt = Date.now();
-    r.pair(remote.id);
+    if (!phoneController || !mine || phoneControllerIdOf(mine) === phoneController.id || Date.now() - phoneController.sentAt < REBIND_MS) return;
+    phoneController.sentAt = Date.now();
+    r.bindPlayerControllerSlot(phoneController.id);
   }
 
   function refresh() {
@@ -215,9 +224,9 @@ async function boot() {
     const spinner = playerById(shown.spinnerId);
     const mine = myTurn();
     // No motion here: the phone (or Quick spin) does the spinning.
-    const phoneSpins = !!controller?.motionOff || remoteOnline();
+    const phoneSpins = !!controller?.motionOff || phoneAvailable();
     controller?.setEnabled(mine && !phoneSpins, scene.wheelRate);
-    ui.showLobbyPhone(!!controller?.motionOff && !remoteOnline());
+    ui.showLobbyPhone(!!controller?.motionOff && !phoneAvailable());
     if (shown.phase !== "betting") ui.setZone("hidden");
     else if (spinning || awaitingAck !== undefined) ui.setZone("spinning");
     else if (cooling) ui.setZone("settling", { spinnerName: spinner?.id === self.id ? undefined : spinner?.name });
@@ -225,7 +234,7 @@ async function boot() {
       ui.setZone(phoneSpins ? "twist" : (controller?.currentStep ?? "twist"), {
         color: spinner?.color,
         motion: controller?.motion === "active",
-        remote: phoneSpins ? { online: remoteOnline(), why: "Spin with your phone, or use Quick spin" } : undefined,
+        phoneController: phoneSpins ? { available: phoneAvailable(), why: "Spin with your phone, or use Quick spin" } : undefined,
       });
     } else ui.setZone("waiting", { spinnerName: spinner?.name });
     ui.showEnableMotion(mine && !phoneSpins && controller?.motion === "needs-permission");
@@ -268,14 +277,14 @@ async function boot() {
   r.on("state", (p, game) => {
     players = p;
     if (!spinning) shown = game;
-    keepPaired();
-    const online = remoteOnline();
-    if (online !== remoteWasOnline) {
-      ui.hint(online ? "📱 Phone connected. Spin with it on your turn!" : "📱 Phone disconnected");
-      if (online && ui.pairOpen) setTimeout(() => ui.hidePair(), 1200);
+    keepSlotBound();
+    const available = phoneAvailable();
+    if (available !== phoneWasAvailable) {
+      ui.hint(available ? "📱 Phone controller connected. Spin with it on your turn!" : "📱 Phone controller disconnected");
+      if (available && ui.phoneSheetOpen) setTimeout(() => ui.hidePhoneSheet(), 1200);
     }
-    remoteWasOnline = online;
-    paintPair();
+    phoneWasAvailable = available;
+    paintPhoneSheet();
     refresh();
   });
 
@@ -312,7 +321,7 @@ async function boot() {
   });
 
   r.on("role", () => refresh());
-  r.on("status", (s) => ui.showRemoteButton(s.kind === "connected"));
+  r.on("status", (s) => ui.showPhoneControllerButton(s.kind === "connected"));
   r.on("status", (s) => ui.status(s, transportKind === "peerjs" && s.kind === "failed" ? inviteLink(roomId, "relay") : undefined));
 
   if (debug) Object.assign(window, { roulette: { room: r, scene, self } });

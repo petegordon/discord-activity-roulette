@@ -1,4 +1,4 @@
-import "./remote.css";
+import "./phone-controller.css";
 import { WheelAudio } from "../audio";
 import { createGame, type GameState } from "../game/roulette";
 import { SpinController } from "../input/controller";
@@ -7,15 +7,16 @@ import { PeerJsTransport } from "../net/peerjs";
 import { peerOptions } from "../net/peerOptions";
 import type { Player } from "../net/protocol";
 import { RelayTransport } from "../net/relay";
+import { phoneControllerIdOf, phoneControllerKeyStorageKey, ROLE } from "../net/wire";
 import { Room } from "../net/room";
 import type { TransportStatus } from "../net/transport";
 import { apiBase, debug } from "../platform/env";
 import { fmt, spinCallout } from "../ui";
-import { parseRemoteLink } from "./link";
+import { parsePhoneControllerLink } from "./link";
 
 /**
- * The spinner remote: a phone browser tab that spins the wheel for a seat at
- * a table running elsewhere (Discord, a desktop). See SPINNER-REMOTE.md.
+ * The phone controller page: a phone browser tab that spins the wheel for a
+ * player at a table running elsewhere (Discord, a desktop). See PHONE-CONTROLLER.md.
  */
 
 /** If the host never answers a spin, give the ball back after this long. */
@@ -34,8 +35,8 @@ function message(title: string, text: string, retry = false) {
 }
 
 /** The key arrives in the link's fragment; keep it for refreshes, then take it out of the address bar. */
-function remoteKey(room: string, fromLink: string | null): string | null {
-  const storageKey = `roulette.remote.${room}`;
+function phoneControllerKey(room: string, fromLink: string | null): string | null {
+  const storageKey = phoneControllerKeyStorageKey(room);
   try {
     if (fromLink) sessionStorage.setItem(storageKey, fromLink);
     else fromLink = sessionStorage.getItem(storageKey);
@@ -47,8 +48,8 @@ function remoteKey(room: string, fromLink: string | null): string | null {
 }
 
 function boot() {
-  const params = parseRemoteLink(location.href);
-  const key = params ? remoteKey(params.room, params.key) : null;
+  const params = parsePhoneControllerLink(location.href);
+  const key = params ? phoneControllerKey(params.room, params.key) : null;
   $("r-retry").addEventListener("click", () => location.reload());
   if (!params || !key) {
     $("r-start").hidden = true;
@@ -84,7 +85,8 @@ function boot() {
     clearTimeout(hintTimer);
     hintTimer = setTimeout(() => ($("r-hint").textContent = ""), 2400);
   };
-  const me = () => players.find((p) => p.remoteId === selfId);
+  /** The player whose PlayerControllerSlot holds this phone. */
+  const me = () => players.find((p) => phoneControllerIdOf(p) === selfId);
   const byId = (id: string | null) => players.find((p) => p.id === id);
   const myTurn = () => {
     const mine = me();
@@ -270,9 +272,9 @@ function boot() {
     selfId = await playerIdFromKey(key!);
     const transport =
       params!.transport === "relay"
-        ? new RelayTransport(params!.room, selfId, key!, apiBase, { role: "remote" })
-        : new PeerJsTransport(params!.room, selfId, key!, await peerOptions(), "remote");
-    const r = new Room(transport, { id: selfId, key: key!, name: "remote" }, Date.now, "remote");
+        ? new RelayTransport(params!.room, selfId, key!, apiBase, { role: ROLE.phoneController })
+        : new PeerJsTransport(params!.room, selfId, key!, await peerOptions(), ROLE.phoneController);
+    const r = new Room(transport, { id: selfId, key: key!, name: "phone controller" }, Date.now, ROLE.phoneController);
     room = r;
     r.on("status", status);
     r.on("state", (p, game) => {

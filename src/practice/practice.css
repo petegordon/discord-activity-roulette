@@ -1,4 +1,4 @@
-/* Learn to spin (practice.html). Builds on remote.css. */
+/* Learn to spin (practice.html). Builds on phone-controller.css. */
 
 .practice {
   position: fixed;
@@ -129,7 +129,7 @@
   color: #1d1606;
 }
 
-/* The pad: the same hold-and-twist target as the remote, with a speed meter. */
+/* The pad: the same hold-and-twist target as the phone controller page, with a speed meter. */
 .p-pad {
   flex: 1 1 0;
   min-height: 170px;

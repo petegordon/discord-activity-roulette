@@ -1,4 +1,13 @@
 import type { Msg, Player } from "../net/protocol";
+import {
+  erasePlayerControllerSlot,
+  MSG,
+  phoneControllerAvailable,
+  phoneControllerIdOf,
+  phoneControllerIdToBind,
+  writePhoneControllerAvailable,
+  writePlayerControllerSlot,
+} from "../net/wire";
 import { normalizeSpin, spinDurationMs, type SpinInput, type SpinPlan } from "../wheel/spin";
 import { isSpot, POCKETS, ROUND_OPTIONS, WHEEL_ORDER } from "./rules";
 import {
@@ -23,7 +32,7 @@ export const PLAYER_COLORS = ["#e63946", "#2a9d8f", "#f4a261", "#457b9d", "#9b5d
 const LANDING_SLACK_MS = 100;
 const MAX_NAME = 24;
 /** Ids are 16 hex chars (see identityKey.ts). */
-const REMOTE_ID_RE = /^[0-9a-f]{16}$/;
+const PHONE_CONTROLLER_ID_RE = /^[0-9a-f]{16}$/;
 
 /** Fair pick from a CSPRNG, rejecting the biased top of the range. */
 export function randomPocket(): number {
@@ -156,38 +165,34 @@ export class HostAuthority {
     return [{ t: "spun", plan, game: this.game, landsInMs }];
   }
 
-  /** Make `remoteId` the player's spinner remote. A remote belongs to one player at a time. */
-  pair(from: string, remoteId: unknown): Msg[] {
+  /** Bind `phoneControllerId` to the player, replacing any slot they had. A phone controller is in at most one slot. */
+  bindPlayerControllerSlot(from: string, phoneControllerId: unknown): Msg[] {
     const player = this.players.find((p) => p.id === from);
-    if (!player || typeof remoteId !== "string" || !REMOTE_ID_RE.test(remoteId)) return [];
-    if (this.players.some((p) => p.id === remoteId)) return [];
+    if (!player || typeof phoneControllerId !== "string" || !PHONE_CONTROLLER_ID_RE.test(phoneControllerId)) return [];
+    if (this.players.some((p) => p.id === phoneControllerId)) return [];
     for (const p of this.players) {
-      if (p.remoteId === remoteId) {
-        delete p.remoteId;
-        delete p.remoteOnline;
-      }
+      if (phoneControllerIdOf(p) === phoneControllerId) erasePlayerControllerSlot(p);
     }
-    player.remoteId = remoteId;
-    player.remoteOnline = false;
+    writePlayerControllerSlot(player, phoneControllerId);
     return [this.state()];
   }
 
-  unpair(from: string): Msg[] {
+  unbindPlayerControllerSlot(from: string): Msg[] {
     const player = this.players.find((p) => p.id === from);
-    if (!player?.remoteId) return [];
-    delete player.remoteId;
-    delete player.remoteOnline;
+    if (!player || !phoneControllerIdOf(player)) return [];
+    erasePlayerControllerSlot(player);
     return [this.state()];
   }
 
-  /** Called with everyone connected; updates the 📱 badges. */
-  remotesOnline(connected: Set<string>): Msg[] {
+  /** Mark each bound phone controller Available or Unavailable, from who is connected right now. */
+  updatePhoneControllerAvailability(connected: Set<string>): Msg[] {
     let changed = false;
     for (const p of this.players) {
-      if (!p.remoteId) continue;
-      const online = connected.has(p.remoteId);
-      if (p.remoteOnline !== online) {
-        p.remoteOnline = online;
+      const phoneControllerId = phoneControllerIdOf(p);
+      if (!phoneControllerId) continue;
+      const available = connected.has(phoneControllerId);
+      if (phoneControllerAvailable(p) !== available) {
+        writePhoneControllerAvailable(p, available);
         changed = true;
       }
     }
@@ -196,14 +201,14 @@ export class HostAuthority {
 
   /**
    * Requests addressed to the host. Broadcast-only messages are ignored.
-   * A spinner remote (`remote`, set by the transport) may only ask for the
-   * state and spin for the player it's paired with.
+   * A phone controller (`fromPhoneController`, set by the transport) may only
+   * ask for the state and spin for the player whose slot holds it.
    */
-  handle(from: string, msg: Msg, remote = false): Msg[] {
-    if (remote) {
-      if (msg.t === "remote-hello") return [this.state()];
+  handle(from: string, msg: Msg, fromPhoneController = false): Msg[] {
+    if (fromPhoneController) {
+      if (msg.t === MSG.phoneControllerHello) return [this.state()];
       if (msg.t !== "spin") return [];
-      const owner = this.players.find((p) => p.remoteId === from);
+      const owner = this.players.find((p) => phoneControllerIdOf(p) === from);
       return owner ? this.spin(owner.id, msg.input) : [];
     }
     switch (msg.t) {
@@ -215,10 +220,10 @@ export class HostAuthority {
         return this.clearBets(from);
       case "spin":
         return this.spin(from, msg.input);
-      case "pair":
-        return this.pair(from, msg.remoteId);
-      case "unpair":
-        return this.unpair(from);
+      case MSG.bindPlayerControllerSlot:
+        return this.bindPlayerControllerSlot(from, phoneControllerIdToBind(msg));
+      case MSG.unbindPlayerControllerSlot:
+        return this.unbindPlayerControllerSlot(from);
       default:
         return [];
     }

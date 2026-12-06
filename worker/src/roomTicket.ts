@@ -2,11 +2,11 @@
  * Discord rooms and tickets.
  *
  * A Discord Activity's relay room is named after an HMAC of its instance id,
- * not the id itself, so a spinner-remote link (which carries the room name)
+ * not the id itself, so a phone controller link (which carries the room name)
  * doesn't reveal the instance id. Players join a Discord room only with a
  * ticket, which /api/token hands out after a successful Discord login. Anyone
- * holding just a remote link can connect as a remote, which the host ignores
- * unless a player has paired it.
+ * holding just a phone controller link can connect as a phone controller,
+ * which the host ignores unless a player's slot holds it.
  *
  * The HMAC key is derived from the Discord client secret, so there's no extra
  * secret to manage. Shared by the Worker and the tests (WebCrypto in both).
