@@ -242,7 +242,7 @@ export class UI {
           if (phoneControllerIdOf(p)) {
             const available = phoneControllerAvailable(p);
             const badge = el("span", { className: "phone-controller-badge" + (available ? " available" : ""), text: "📱" });
-            badge.title = available ? "Phone controller connected" : "Phone controller disconnected";
+            badge.title = available ? "Phone controller connected" : "Phone controller not connected";
             li.append(badge);
           }
           if (game.phase !== "lobby") {

@@ -34,7 +34,7 @@ Discord doesn't let Activities read a phone's motion sensors, so any phone can b
 2. Scan it with a phone's camera and tap **Tap to connect**.
 3. On your turn, twist the phone, then flick it. The wheel spins on the table, and the phone shows the result once the ball lands.
 
-**New link** stops the old link working, and **Disconnect phone** stops using the phone. Anyone with your link can spin for you, so don't show the code on a stream. Details are in [PHONE-CONTROLLER.md](PHONE-CONTROLLER.md).
+**New link** stops the old link working, and **Disconnect** stops using the phone. Anyone with your link can spin for you, so don't show the code on a stream. Details are in [PHONE-CONTROLLER.md](PHONE-CONTROLLER.md).
 
 ## Development
 
