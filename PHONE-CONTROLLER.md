@@ -20,7 +20,7 @@ Discord runs Activities in a cross-origin iframe that isn't delegated the `accel
 
 ## At the table
 
-- Without motion, your turn shows **📱 Phone as controller** and a smaller **Quick spin**. In the lobby, **📱 Phone as controller** offers to connect a phone before the game starts.
+- Without motion, your turn shows **📱 Spin with your phone** and a smaller **Quick spin**. In the lobby, **📱 Phone as controller** offers to connect a phone before the game starts.
 - **📱** opens a sheet with a QR code (made locally with `uqr`), the full link, **Copy link**. In Discord on a phone it asks for a **second phone or tablet** instead (an *Open on this phone* button was removed 2026-11-11: one phone can't be the table and the controller); Quick spin stays as the fallback.
 - Once the phone connects, everyone sees a 📱 badge on your chip and the sheet closes.
 - **New link** revokes the old one; **Disconnect phone** stops using the phone.

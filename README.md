@@ -24,7 +24,7 @@ Built with Three.js, the DeviceMotion API, PeerJS (WebRTC) and a Cloudflare Work
 
 **New to it?** [**🎓 Learn to spin**](https://roulette.housetandem.com/practice) is a practice wheel that walks you through it on your own phone with animations and spoken coaching, ending with spins done by ear, since you can't watch the screen while you twist. Every twist and flick is called out as soft, good or strong. [**🎯 Calibrate**](https://roulette.housetandem.com/calibrate) has you show it 6 twists and 5 flicks, then fits the spin to how you move and saves that on your phone. The game, the phone controller and the practice page all use it. Both pages are linked from the lobby and the phone controller page.
 
-**No motion sensors?** In Discord or on a desktop, use **📱 Phone as controller** (below) or **Quick spin**.
+**No motion sensors?** In Discord or on a desktop, use **📱 Spin with your phone** (see below) or **Quick spin**.
 
 ## 📱 Phone as controller
 
