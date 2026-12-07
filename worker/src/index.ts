@@ -2,7 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 import { verifyPlayerKey } from "../../src/net/identityKey";
 import { CLIENT_BROADCASTS, THROTTLED } from "../../src/net/protocol";
 import { splitPeers } from "./peers";
-import { envelopeFrame, peersFrame, roleFromRelayUrl, type Attachment } from "./wire";
+import { envelopeFrame, movedPhoneControllerPage, peersFrame, roleFromRelayUrl, type Attachment } from "./wire";
 import { ROLE } from "../../src/net/wire";
 import { DISCORD_ROOM_RE, discordRoom, roomTicket, verifyRoomTicket } from "./roomTicket";
 import { RANGED_RE, withRanges } from "./ranges";
@@ -54,6 +54,9 @@ export default {
       if (!(await verifyPlayerKey(id, url.searchParams.get("key")))) return json({ error: "bad key" }, 403);
       // Players in a Discord room need the ticket from /api/token. Phone controllers don't: the host ignores any that no player's slot holds.
       const role = roleFromRelayUrl(url);
+      // A role this version doesn't know comes from a page loaded before a deploy (a phone controller used to
+      // say "remote"). Refuse it: taken for a player, it could be picked as host. Reloading that page fixes it.
+      if (!role) return json({ error: "bad role" }, 400);
       if (role === ROLE.player && DISCORD_ROOM_RE.test(room)) {
         const ok = !!env.DISCORD_CLIENT_SECRET && (await verifyRoomTicket(env.DISCORD_CLIENT_SECRET, room, id, url.searchParams.get("ticket")));
         if (!ok) return json({ error: "bad ticket" }, 403);
@@ -63,6 +66,8 @@ export default {
     }
 
     if (url.pathname.startsWith("/api/")) return json({ error: "not found" }, 404);
+    const moved = movedPhoneControllerPage(url);
+    if (moved) return Response.redirect(moved, 302);
     if (RANGED_RE.test(url.pathname) && (req.method === "GET" || req.method === "HEAD")) return withRanges(req, env.ASSETS);
     return env.ASSETS.fetch(req);
   },
@@ -149,7 +154,7 @@ export class RelayRoom extends DurableObject<Env> {
   async fetch(req: Request): Promise<Response> {
     const url = new URL(req.url);
     const id = url.searchParams.get("id")!;
-    const role = roleFromRelayUrl(url);
+    const role = roleFromRelayUrl(url) ?? ROLE.player; // the Worker's fetch has already refused an unknown role
     // A reconnecting player replaces their old socket.
     for (const ws of this.ctx.getWebSockets(id)) ws.close(4000, "replaced");
     if (this.sockets().length >= MAX_SOCKETS_PER_ROOM) return json({ error: "room full" }, 429);

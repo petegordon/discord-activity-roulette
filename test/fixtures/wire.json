@@ -22,7 +22,7 @@
       "kind": "frame",
       "dir": "relay→client",
       "who": "alice",
-      "data": "{\"type\":\"peers\",\"ids\":[\"d65df89f702eec58\"],\"remotes\":[]}"
+      "data": "{\"type\":\"peers\",\"ids\":[\"d65df89f702eec58\"],\"phoneControllers\":[]}"
     },
     {
       "on": "relay",
@@ -48,14 +48,14 @@
       "kind": "frame",
       "dir": "relay→client",
       "who": "alice",
-      "data": "{\"type\":\"peers\",\"ids\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"remotes\":[]}"
+      "data": "{\"type\":\"peers\",\"ids\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"phoneControllers\":[]}"
     },
     {
       "on": "relay",
       "kind": "frame",
       "dir": "relay→client",
       "who": "bob",
-      "data": "{\"type\":\"peers\",\"ids\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"remotes\":[]}"
+      "data": "{\"type\":\"peers\",\"ids\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"phoneControllers\":[]}"
     },
     {
       "on": "relay",
@@ -88,7 +88,7 @@
     {
       "on": "table",
       "kind": "link",
-      "link": "https://roulette.housetandem.com/remote?room=WIRE01&t=relay#k=202122232425262728292a2b2c2d2e2f",
+      "link": "https://roulette.housetandem.com/phone?room=WIRE01&t=relay#k=202122232425262728292a2b2c2d2e2f",
       "parsed": {
         "room": "WIRE01",
         "transport": "relay",
@@ -100,138 +100,138 @@
       "kind": "frame",
       "dir": "client→relay",
       "who": "bob",
-      "data": "{\"to\":\"host\",\"msg\":{\"t\":\"pair\",\"remoteId\":\"b5aae895135c98d3\"}}"
+      "data": "{\"to\":\"host\",\"msg\":{\"t\":\"bind-phone-controller\",\"phoneControllerId\":\"b5aae895135c98d3\"}}"
     },
     {
       "on": "relay",
       "kind": "frame",
       "dir": "relay→client",
       "who": "alice",
-      "data": "{\"type\":\"env\",\"env\":{\"from\":\"3d3052fe831a42c6\",\"to\":\"host\",\"msg\":{\"t\":\"pair\",\"remoteId\":\"b5aae895135c98d3\"}}}"
+      "data": "{\"type\":\"env\",\"env\":{\"from\":\"3d3052fe831a42c6\",\"to\":\"host\",\"msg\":{\"t\":\"bind-phone-controller\",\"phoneControllerId\":\"b5aae895135c98d3\"}}}"
     },
     {
       "on": "relay",
       "kind": "frame",
       "dir": "client→relay",
       "who": "alice",
-      "data": "{\"to\":\"all\",\"msg\":{\"t\":\"state\",\"players\":[{\"id\":\"d65df89f702eec58\",\"name\":\"alice\",\"color\":\"#e63946\",\"joinedAt\":1767225600000},{\"id\":\"3d3052fe831a42c6\",\"name\":\"bob\",\"color\":\"#2a9d8f\",\"joinedAt\":1767225601000,\"remoteId\":\"b5aae895135c98d3\",\"remoteOnline\":false}],\"game\":{\"phase\":\"lobby\",\"spinnerId\":null,\"turnOrder\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"chips\":{\"d65df89f702eec58\":1000,\"3d3052fe831a42c6\":1000},\"bets\":{},\"rounds\":10,\"spun\":0,\"winnerIds\":[],\"lastSpin\":null,\"history\":[],\"firstSpinnerIndex\":0},\"hostId\":\"d65df89f702eec58\"}}"
+      "data": "{\"to\":\"all\",\"msg\":{\"t\":\"state\",\"players\":[{\"id\":\"d65df89f702eec58\",\"name\":\"alice\",\"color\":\"#e63946\",\"joinedAt\":1767225600000},{\"id\":\"3d3052fe831a42c6\",\"name\":\"bob\",\"color\":\"#2a9d8f\",\"joinedAt\":1767225601000,\"phoneControllerId\":\"b5aae895135c98d3\",\"phoneControllerAvailable\":false}],\"game\":{\"phase\":\"lobby\",\"spinnerId\":null,\"turnOrder\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"chips\":{\"d65df89f702eec58\":1000,\"3d3052fe831a42c6\":1000},\"bets\":{},\"rounds\":10,\"spun\":0,\"winnerIds\":[],\"lastSpin\":null,\"history\":[],\"firstSpinnerIndex\":0},\"hostId\":\"d65df89f702eec58\"}}"
     },
     {
       "on": "relay",
       "kind": "frame",
       "dir": "relay→client",
       "who": "bob",
-      "data": "{\"type\":\"env\",\"env\":{\"from\":\"d65df89f702eec58\",\"to\":\"all\",\"msg\":{\"t\":\"state\",\"players\":[{\"id\":\"d65df89f702eec58\",\"name\":\"alice\",\"color\":\"#e63946\",\"joinedAt\":1767225600000},{\"id\":\"3d3052fe831a42c6\",\"name\":\"bob\",\"color\":\"#2a9d8f\",\"joinedAt\":1767225601000,\"remoteId\":\"b5aae895135c98d3\",\"remoteOnline\":false}],\"game\":{\"phase\":\"lobby\",\"spinnerId\":null,\"turnOrder\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"chips\":{\"d65df89f702eec58\":1000,\"3d3052fe831a42c6\":1000},\"bets\":{},\"rounds\":10,\"spun\":0,\"winnerIds\":[],\"lastSpin\":null,\"history\":[],\"firstSpinnerIndex\":0},\"hostId\":\"d65df89f702eec58\"}}}"
+      "data": "{\"type\":\"env\",\"env\":{\"from\":\"d65df89f702eec58\",\"to\":\"all\",\"msg\":{\"t\":\"state\",\"players\":[{\"id\":\"d65df89f702eec58\",\"name\":\"alice\",\"color\":\"#e63946\",\"joinedAt\":1767225600000},{\"id\":\"3d3052fe831a42c6\",\"name\":\"bob\",\"color\":\"#2a9d8f\",\"joinedAt\":1767225601000,\"phoneControllerId\":\"b5aae895135c98d3\",\"phoneControllerAvailable\":false}],\"game\":{\"phase\":\"lobby\",\"spinnerId\":null,\"turnOrder\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"chips\":{\"d65df89f702eec58\":1000,\"3d3052fe831a42c6\":1000},\"bets\":{},\"rounds\":10,\"spun\":0,\"winnerIds\":[],\"lastSpin\":null,\"history\":[],\"firstSpinnerIndex\":0},\"hostId\":\"d65df89f702eec58\"}}}"
     },
     {
       "on": "relay",
       "kind": "dial",
       "who": "phone",
-      "url": "wss://roulette.example/api/relay/d4742ab55516ffbe0d57991f405f42a?id=b5aae895135c98d3&key=202122232425262728292a2b2c2d2e2f&role=remote"
+      "url": "wss://roulette.example/api/relay/d4742ab55516ffbe0d57991f405f42a?id=b5aae895135c98d3&key=202122232425262728292a2b2c2d2e2f&role=phone-controller"
     },
     {
       "on": "relay",
       "kind": "attachment",
       "who": "phone",
-      "data": "{\"id\":\"b5aae895135c98d3\",\"joinedAt\":1767225603000,\"role\":\"remote\"}"
+      "data": "{\"id\":\"b5aae895135c98d3\",\"joinedAt\":1767225603000,\"role\":\"phone-controller\"}"
     },
     {
       "on": "relay",
       "kind": "frame",
       "dir": "relay→client",
       "who": "alice",
-      "data": "{\"type\":\"peers\",\"ids\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"remotes\":[\"b5aae895135c98d3\"]}"
+      "data": "{\"type\":\"peers\",\"ids\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"phoneControllers\":[\"b5aae895135c98d3\"]}"
     },
     {
       "on": "relay",
       "kind": "frame",
       "dir": "client→relay",
       "who": "alice",
-      "data": "{\"to\":\"all\",\"msg\":{\"t\":\"state\",\"players\":[{\"id\":\"d65df89f702eec58\",\"name\":\"alice\",\"color\":\"#e63946\",\"joinedAt\":1767225600000},{\"id\":\"3d3052fe831a42c6\",\"name\":\"bob\",\"color\":\"#2a9d8f\",\"joinedAt\":1767225601000,\"remoteId\":\"b5aae895135c98d3\",\"remoteOnline\":true}],\"game\":{\"phase\":\"lobby\",\"spinnerId\":null,\"turnOrder\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"chips\":{\"d65df89f702eec58\":1000,\"3d3052fe831a42c6\":1000},\"bets\":{},\"rounds\":10,\"spun\":0,\"winnerIds\":[],\"lastSpin\":null,\"history\":[],\"firstSpinnerIndex\":0},\"hostId\":\"d65df89f702eec58\"}}"
+      "data": "{\"to\":\"all\",\"msg\":{\"t\":\"state\",\"players\":[{\"id\":\"d65df89f702eec58\",\"name\":\"alice\",\"color\":\"#e63946\",\"joinedAt\":1767225600000},{\"id\":\"3d3052fe831a42c6\",\"name\":\"bob\",\"color\":\"#2a9d8f\",\"joinedAt\":1767225601000,\"phoneControllerId\":\"b5aae895135c98d3\",\"phoneControllerAvailable\":true}],\"game\":{\"phase\":\"lobby\",\"spinnerId\":null,\"turnOrder\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"chips\":{\"d65df89f702eec58\":1000,\"3d3052fe831a42c6\":1000},\"bets\":{},\"rounds\":10,\"spun\":0,\"winnerIds\":[],\"lastSpin\":null,\"history\":[],\"firstSpinnerIndex\":0},\"hostId\":\"d65df89f702eec58\"}}"
     },
     {
       "on": "relay",
       "kind": "frame",
       "dir": "relay→client",
       "who": "bob",
-      "data": "{\"type\":\"env\",\"env\":{\"from\":\"d65df89f702eec58\",\"to\":\"all\",\"msg\":{\"t\":\"state\",\"players\":[{\"id\":\"d65df89f702eec58\",\"name\":\"alice\",\"color\":\"#e63946\",\"joinedAt\":1767225600000},{\"id\":\"3d3052fe831a42c6\",\"name\":\"bob\",\"color\":\"#2a9d8f\",\"joinedAt\":1767225601000,\"remoteId\":\"b5aae895135c98d3\",\"remoteOnline\":true}],\"game\":{\"phase\":\"lobby\",\"spinnerId\":null,\"turnOrder\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"chips\":{\"d65df89f702eec58\":1000,\"3d3052fe831a42c6\":1000},\"bets\":{},\"rounds\":10,\"spun\":0,\"winnerIds\":[],\"lastSpin\":null,\"history\":[],\"firstSpinnerIndex\":0},\"hostId\":\"d65df89f702eec58\"}}}"
+      "data": "{\"type\":\"env\",\"env\":{\"from\":\"d65df89f702eec58\",\"to\":\"all\",\"msg\":{\"t\":\"state\",\"players\":[{\"id\":\"d65df89f702eec58\",\"name\":\"alice\",\"color\":\"#e63946\",\"joinedAt\":1767225600000},{\"id\":\"3d3052fe831a42c6\",\"name\":\"bob\",\"color\":\"#2a9d8f\",\"joinedAt\":1767225601000,\"phoneControllerId\":\"b5aae895135c98d3\",\"phoneControllerAvailable\":true}],\"game\":{\"phase\":\"lobby\",\"spinnerId\":null,\"turnOrder\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"chips\":{\"d65df89f702eec58\":1000,\"3d3052fe831a42c6\":1000},\"bets\":{},\"rounds\":10,\"spun\":0,\"winnerIds\":[],\"lastSpin\":null,\"history\":[],\"firstSpinnerIndex\":0},\"hostId\":\"d65df89f702eec58\"}}}"
     },
     {
       "on": "relay",
       "kind": "frame",
       "dir": "relay→client",
       "who": "phone",
-      "data": "{\"type\":\"env\",\"env\":{\"from\":\"d65df89f702eec58\",\"to\":\"all\",\"msg\":{\"t\":\"state\",\"players\":[{\"id\":\"d65df89f702eec58\",\"name\":\"alice\",\"color\":\"#e63946\",\"joinedAt\":1767225600000},{\"id\":\"3d3052fe831a42c6\",\"name\":\"bob\",\"color\":\"#2a9d8f\",\"joinedAt\":1767225601000,\"remoteId\":\"b5aae895135c98d3\",\"remoteOnline\":true}],\"game\":{\"phase\":\"lobby\",\"spinnerId\":null,\"turnOrder\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"chips\":{\"d65df89f702eec58\":1000,\"3d3052fe831a42c6\":1000},\"bets\":{},\"rounds\":10,\"spun\":0,\"winnerIds\":[],\"lastSpin\":null,\"history\":[],\"firstSpinnerIndex\":0},\"hostId\":\"d65df89f702eec58\"}}}"
+      "data": "{\"type\":\"env\",\"env\":{\"from\":\"d65df89f702eec58\",\"to\":\"all\",\"msg\":{\"t\":\"state\",\"players\":[{\"id\":\"d65df89f702eec58\",\"name\":\"alice\",\"color\":\"#e63946\",\"joinedAt\":1767225600000},{\"id\":\"3d3052fe831a42c6\",\"name\":\"bob\",\"color\":\"#2a9d8f\",\"joinedAt\":1767225601000,\"phoneControllerId\":\"b5aae895135c98d3\",\"phoneControllerAvailable\":true}],\"game\":{\"phase\":\"lobby\",\"spinnerId\":null,\"turnOrder\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"chips\":{\"d65df89f702eec58\":1000,\"3d3052fe831a42c6\":1000},\"bets\":{},\"rounds\":10,\"spun\":0,\"winnerIds\":[],\"lastSpin\":null,\"history\":[],\"firstSpinnerIndex\":0},\"hostId\":\"d65df89f702eec58\"}}}"
     },
     {
       "on": "relay",
       "kind": "frame",
       "dir": "relay→client",
       "who": "bob",
-      "data": "{\"type\":\"peers\",\"ids\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"remotes\":[\"b5aae895135c98d3\"]}"
+      "data": "{\"type\":\"peers\",\"ids\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"phoneControllers\":[\"b5aae895135c98d3\"]}"
     },
     {
       "on": "relay",
       "kind": "frame",
       "dir": "relay→client",
       "who": "phone",
-      "data": "{\"type\":\"peers\",\"ids\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"remotes\":[\"b5aae895135c98d3\"]}"
+      "data": "{\"type\":\"peers\",\"ids\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"phoneControllers\":[\"b5aae895135c98d3\"]}"
     },
     {
       "on": "relay",
       "kind": "frame",
       "dir": "client→relay",
       "who": "phone",
-      "data": "{\"to\":\"host\",\"msg\":{\"t\":\"remote-hello\"}}"
+      "data": "{\"to\":\"host\",\"msg\":{\"t\":\"phone-controller-hello\"}}"
     },
     {
       "on": "relay",
       "kind": "frame",
       "dir": "relay→client",
       "who": "alice",
-      "data": "{\"type\":\"env\",\"env\":{\"from\":\"b5aae895135c98d3\",\"to\":\"host\",\"msg\":{\"t\":\"remote-hello\"},\"remote\":true}}"
+      "data": "{\"type\":\"env\",\"env\":{\"from\":\"b5aae895135c98d3\",\"to\":\"host\",\"msg\":{\"t\":\"phone-controller-hello\"},\"phoneController\":true}}"
     },
     {
       "on": "relay",
       "kind": "frame",
       "dir": "client→relay",
       "who": "alice",
-      "data": "{\"to\":\"all\",\"msg\":{\"t\":\"state\",\"players\":[{\"id\":\"d65df89f702eec58\",\"name\":\"alice\",\"color\":\"#e63946\",\"joinedAt\":1767225600000},{\"id\":\"3d3052fe831a42c6\",\"name\":\"bob\",\"color\":\"#2a9d8f\",\"joinedAt\":1767225601000,\"remoteId\":\"b5aae895135c98d3\",\"remoteOnline\":true}],\"game\":{\"phase\":\"lobby\",\"spinnerId\":null,\"turnOrder\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"chips\":{\"d65df89f702eec58\":1000,\"3d3052fe831a42c6\":1000},\"bets\":{},\"rounds\":10,\"spun\":0,\"winnerIds\":[],\"lastSpin\":null,\"history\":[],\"firstSpinnerIndex\":0},\"hostId\":\"d65df89f702eec58\"}}"
+      "data": "{\"to\":\"all\",\"msg\":{\"t\":\"state\",\"players\":[{\"id\":\"d65df89f702eec58\",\"name\":\"alice\",\"color\":\"#e63946\",\"joinedAt\":1767225600000},{\"id\":\"3d3052fe831a42c6\",\"name\":\"bob\",\"color\":\"#2a9d8f\",\"joinedAt\":1767225601000,\"phoneControllerId\":\"b5aae895135c98d3\",\"phoneControllerAvailable\":true}],\"game\":{\"phase\":\"lobby\",\"spinnerId\":null,\"turnOrder\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"chips\":{\"d65df89f702eec58\":1000,\"3d3052fe831a42c6\":1000},\"bets\":{},\"rounds\":10,\"spun\":0,\"winnerIds\":[],\"lastSpin\":null,\"history\":[],\"firstSpinnerIndex\":0},\"hostId\":\"d65df89f702eec58\"}}"
     },
     {
       "on": "relay",
       "kind": "frame",
       "dir": "relay→client",
       "who": "bob",
-      "data": "{\"type\":\"env\",\"env\":{\"from\":\"d65df89f702eec58\",\"to\":\"all\",\"msg\":{\"t\":\"state\",\"players\":[{\"id\":\"d65df89f702eec58\",\"name\":\"alice\",\"color\":\"#e63946\",\"joinedAt\":1767225600000},{\"id\":\"3d3052fe831a42c6\",\"name\":\"bob\",\"color\":\"#2a9d8f\",\"joinedAt\":1767225601000,\"remoteId\":\"b5aae895135c98d3\",\"remoteOnline\":true}],\"game\":{\"phase\":\"lobby\",\"spinnerId\":null,\"turnOrder\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"chips\":{\"d65df89f702eec58\":1000,\"3d3052fe831a42c6\":1000},\"bets\":{},\"rounds\":10,\"spun\":0,\"winnerIds\":[],\"lastSpin\":null,\"history\":[],\"firstSpinnerIndex\":0},\"hostId\":\"d65df89f702eec58\"}}}"
+      "data": "{\"type\":\"env\",\"env\":{\"from\":\"d65df89f702eec58\",\"to\":\"all\",\"msg\":{\"t\":\"state\",\"players\":[{\"id\":\"d65df89f702eec58\",\"name\":\"alice\",\"color\":\"#e63946\",\"joinedAt\":1767225600000},{\"id\":\"3d3052fe831a42c6\",\"name\":\"bob\",\"color\":\"#2a9d8f\",\"joinedAt\":1767225601000,\"phoneControllerId\":\"b5aae895135c98d3\",\"phoneControllerAvailable\":true}],\"game\":{\"phase\":\"lobby\",\"spinnerId\":null,\"turnOrder\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"chips\":{\"d65df89f702eec58\":1000,\"3d3052fe831a42c6\":1000},\"bets\":{},\"rounds\":10,\"spun\":0,\"winnerIds\":[],\"lastSpin\":null,\"history\":[],\"firstSpinnerIndex\":0},\"hostId\":\"d65df89f702eec58\"}}}"
     },
     {
       "on": "relay",
       "kind": "frame",
       "dir": "relay→client",
       "who": "phone",
-      "data": "{\"type\":\"env\",\"env\":{\"from\":\"d65df89f702eec58\",\"to\":\"all\",\"msg\":{\"t\":\"state\",\"players\":[{\"id\":\"d65df89f702eec58\",\"name\":\"alice\",\"color\":\"#e63946\",\"joinedAt\":1767225600000},{\"id\":\"3d3052fe831a42c6\",\"name\":\"bob\",\"color\":\"#2a9d8f\",\"joinedAt\":1767225601000,\"remoteId\":\"b5aae895135c98d3\",\"remoteOnline\":true}],\"game\":{\"phase\":\"lobby\",\"spinnerId\":null,\"turnOrder\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"chips\":{\"d65df89f702eec58\":1000,\"3d3052fe831a42c6\":1000},\"bets\":{},\"rounds\":10,\"spun\":0,\"winnerIds\":[],\"lastSpin\":null,\"history\":[],\"firstSpinnerIndex\":0},\"hostId\":\"d65df89f702eec58\"}}}"
+      "data": "{\"type\":\"env\",\"env\":{\"from\":\"d65df89f702eec58\",\"to\":\"all\",\"msg\":{\"t\":\"state\",\"players\":[{\"id\":\"d65df89f702eec58\",\"name\":\"alice\",\"color\":\"#e63946\",\"joinedAt\":1767225600000},{\"id\":\"3d3052fe831a42c6\",\"name\":\"bob\",\"color\":\"#2a9d8f\",\"joinedAt\":1767225601000,\"phoneControllerId\":\"b5aae895135c98d3\",\"phoneControllerAvailable\":true}],\"game\":{\"phase\":\"lobby\",\"spinnerId\":null,\"turnOrder\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"chips\":{\"d65df89f702eec58\":1000,\"3d3052fe831a42c6\":1000},\"bets\":{},\"rounds\":10,\"spun\":0,\"winnerIds\":[],\"lastSpin\":null,\"history\":[],\"firstSpinnerIndex\":0},\"hostId\":\"d65df89f702eec58\"}}}"
     },
     {
       "on": "relay",
       "kind": "frame",
       "dir": "client→relay",
       "who": "alice",
-      "data": "{\"to\":\"all\",\"msg\":{\"t\":\"state\",\"players\":[{\"id\":\"d65df89f702eec58\",\"name\":\"alice\",\"color\":\"#e63946\",\"joinedAt\":1767225600000},{\"id\":\"3d3052fe831a42c6\",\"name\":\"bob\",\"color\":\"#2a9d8f\",\"joinedAt\":1767225601000,\"remoteId\":\"b5aae895135c98d3\",\"remoteOnline\":true}],\"game\":{\"phase\":\"betting\",\"spinnerId\":\"d65df89f702eec58\",\"turnOrder\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"chips\":{\"d65df89f702eec58\":1000,\"3d3052fe831a42c6\":1000},\"bets\":{},\"rounds\":10,\"spun\":0,\"winnerIds\":[],\"lastSpin\":null,\"history\":[],\"firstSpinnerIndex\":0},\"hostId\":\"d65df89f702eec58\"}}"
+      "data": "{\"to\":\"all\",\"msg\":{\"t\":\"state\",\"players\":[{\"id\":\"d65df89f702eec58\",\"name\":\"alice\",\"color\":\"#e63946\",\"joinedAt\":1767225600000},{\"id\":\"3d3052fe831a42c6\",\"name\":\"bob\",\"color\":\"#2a9d8f\",\"joinedAt\":1767225601000,\"phoneControllerId\":\"b5aae895135c98d3\",\"phoneControllerAvailable\":true}],\"game\":{\"phase\":\"betting\",\"spinnerId\":\"d65df89f702eec58\",\"turnOrder\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"chips\":{\"d65df89f702eec58\":1000,\"3d3052fe831a42c6\":1000},\"bets\":{},\"rounds\":10,\"spun\":0,\"winnerIds\":[],\"lastSpin\":null,\"history\":[],\"firstSpinnerIndex\":0},\"hostId\":\"d65df89f702eec58\"}}"
     },
     {
       "on": "relay",
       "kind": "frame",
       "dir": "relay→client",
       "who": "bob",
-      "data": "{\"type\":\"env\",\"env\":{\"from\":\"d65df89f702eec58\",\"to\":\"all\",\"msg\":{\"t\":\"state\",\"players\":[{\"id\":\"d65df89f702eec58\",\"name\":\"alice\",\"color\":\"#e63946\",\"joinedAt\":1767225600000},{\"id\":\"3d3052fe831a42c6\",\"name\":\"bob\",\"color\":\"#2a9d8f\",\"joinedAt\":1767225601000,\"remoteId\":\"b5aae895135c98d3\",\"remoteOnline\":true}],\"game\":{\"phase\":\"betting\",\"spinnerId\":\"d65df89f702eec58\",\"turnOrder\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"chips\":{\"d65df89f702eec58\":1000,\"3d3052fe831a42c6\":1000},\"bets\":{},\"rounds\":10,\"spun\":0,\"winnerIds\":[],\"lastSpin\":null,\"history\":[],\"firstSpinnerIndex\":0},\"hostId\":\"d65df89f702eec58\"}}}"
+      "data": "{\"type\":\"env\",\"env\":{\"from\":\"d65df89f702eec58\",\"to\":\"all\",\"msg\":{\"t\":\"state\",\"players\":[{\"id\":\"d65df89f702eec58\",\"name\":\"alice\",\"color\":\"#e63946\",\"joinedAt\":1767225600000},{\"id\":\"3d3052fe831a42c6\",\"name\":\"bob\",\"color\":\"#2a9d8f\",\"joinedAt\":1767225601000,\"phoneControllerId\":\"b5aae895135c98d3\",\"phoneControllerAvailable\":true}],\"game\":{\"phase\":\"betting\",\"spinnerId\":\"d65df89f702eec58\",\"turnOrder\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"chips\":{\"d65df89f702eec58\":1000,\"3d3052fe831a42c6\":1000},\"bets\":{},\"rounds\":10,\"spun\":0,\"winnerIds\":[],\"lastSpin\":null,\"history\":[],\"firstSpinnerIndex\":0},\"hostId\":\"d65df89f702eec58\"}}}"
     },
     {
       "on": "relay",
       "kind": "frame",
       "dir": "relay→client",
       "who": "phone",
-      "data": "{\"type\":\"env\",\"env\":{\"from\":\"d65df89f702eec58\",\"to\":\"all\",\"msg\":{\"t\":\"state\",\"players\":[{\"id\":\"d65df89f702eec58\",\"name\":\"alice\",\"color\":\"#e63946\",\"joinedAt\":1767225600000},{\"id\":\"3d3052fe831a42c6\",\"name\":\"bob\",\"color\":\"#2a9d8f\",\"joinedAt\":1767225601000,\"remoteId\":\"b5aae895135c98d3\",\"remoteOnline\":true}],\"game\":{\"phase\":\"betting\",\"spinnerId\":\"d65df89f702eec58\",\"turnOrder\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"chips\":{\"d65df89f702eec58\":1000,\"3d3052fe831a42c6\":1000},\"bets\":{},\"rounds\":10,\"spun\":0,\"winnerIds\":[],\"lastSpin\":null,\"history\":[],\"firstSpinnerIndex\":0},\"hostId\":\"d65df89f702eec58\"}}}"
+      "data": "{\"type\":\"env\",\"env\":{\"from\":\"d65df89f702eec58\",\"to\":\"all\",\"msg\":{\"t\":\"state\",\"players\":[{\"id\":\"d65df89f702eec58\",\"name\":\"alice\",\"color\":\"#e63946\",\"joinedAt\":1767225600000},{\"id\":\"3d3052fe831a42c6\",\"name\":\"bob\",\"color\":\"#2a9d8f\",\"joinedAt\":1767225601000,\"phoneControllerId\":\"b5aae895135c98d3\",\"phoneControllerAvailable\":true}],\"game\":{\"phase\":\"betting\",\"spinnerId\":\"d65df89f702eec58\",\"turnOrder\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"chips\":{\"d65df89f702eec58\":1000,\"3d3052fe831a42c6\":1000},\"bets\":{},\"rounds\":10,\"spun\":0,\"winnerIds\":[],\"lastSpin\":null,\"history\":[],\"firstSpinnerIndex\":0},\"hostId\":\"d65df89f702eec58\"}}}"
     },
     {
       "on": "relay",
@@ -265,21 +265,21 @@
       "on": "relay",
       "kind": "attachment",
       "who": "phone",
-      "data": "{\"id\":\"b5aae895135c98d3\",\"joinedAt\":1767225603000,\"role\":\"remote\",\"lastTwist\":1767225666000}"
+      "data": "{\"id\":\"b5aae895135c98d3\",\"joinedAt\":1767225603000,\"role\":\"phone-controller\",\"lastTwist\":1767225666000}"
     },
     {
       "on": "relay",
       "kind": "frame",
       "dir": "relay→client",
       "who": "alice",
-      "data": "{\"type\":\"env\",\"env\":{\"from\":\"b5aae895135c98d3\",\"to\":\"all\",\"msg\":{\"t\":\"twist\",\"rate\":2.5},\"remote\":true}}"
+      "data": "{\"type\":\"env\",\"env\":{\"from\":\"b5aae895135c98d3\",\"to\":\"all\",\"msg\":{\"t\":\"twist\",\"rate\":2.5},\"phoneController\":true}}"
     },
     {
       "on": "relay",
       "kind": "frame",
       "dir": "relay→client",
       "who": "bob",
-      "data": "{\"type\":\"env\",\"env\":{\"from\":\"b5aae895135c98d3\",\"to\":\"all\",\"msg\":{\"t\":\"twist\",\"rate\":2.5},\"remote\":true}}"
+      "data": "{\"type\":\"env\",\"env\":{\"from\":\"b5aae895135c98d3\",\"to\":\"all\",\"msg\":{\"t\":\"twist\",\"rate\":2.5},\"phoneController\":true}}"
     },
     {
       "on": "relay",
@@ -292,21 +292,21 @@
       "on": "relay",
       "kind": "attachment",
       "who": "phone",
-      "data": "{\"id\":\"b5aae895135c98d3\",\"joinedAt\":1767225603000,\"role\":\"remote\",\"lastTwist\":1767225667000}"
+      "data": "{\"id\":\"b5aae895135c98d3\",\"joinedAt\":1767225603000,\"role\":\"phone-controller\",\"lastTwist\":1767225667000}"
     },
     {
       "on": "relay",
       "kind": "frame",
       "dir": "relay→client",
       "who": "alice",
-      "data": "{\"type\":\"env\",\"env\":{\"from\":\"b5aae895135c98d3\",\"to\":\"all\",\"msg\":{\"t\":\"twist\",\"rate\":4},\"remote\":true}}"
+      "data": "{\"type\":\"env\",\"env\":{\"from\":\"b5aae895135c98d3\",\"to\":\"all\",\"msg\":{\"t\":\"twist\",\"rate\":4},\"phoneController\":true}}"
     },
     {
       "on": "relay",
       "kind": "frame",
       "dir": "relay→client",
       "who": "bob",
-      "data": "{\"type\":\"env\",\"env\":{\"from\":\"b5aae895135c98d3\",\"to\":\"all\",\"msg\":{\"t\":\"twist\",\"rate\":4},\"remote\":true}}"
+      "data": "{\"type\":\"env\",\"env\":{\"from\":\"b5aae895135c98d3\",\"to\":\"all\",\"msg\":{\"t\":\"twist\",\"rate\":4},\"phoneController\":true}}"
     },
     {
       "on": "relay",
@@ -320,7 +320,7 @@
       "kind": "frame",
       "dir": "relay→client",
       "who": "alice",
-      "data": "{\"type\":\"env\",\"env\":{\"from\":\"b5aae895135c98d3\",\"to\":\"host\",\"msg\":{\"t\":\"spin\",\"input\":{\"wheel\":4,\"ball\":0.7,\"source\":\"motion\"}},\"remote\":true}}"
+      "data": "{\"type\":\"env\",\"env\":{\"from\":\"b5aae895135c98d3\",\"to\":\"host\",\"msg\":{\"t\":\"spin\",\"input\":{\"wheel\":4,\"ball\":0.7,\"source\":\"motion\"}},\"phoneController\":true}}"
     },
     {
       "on": "relay",
@@ -348,14 +348,14 @@
       "kind": "frame",
       "dir": "client→relay",
       "who": "bob",
-      "data": "{\"to\":\"host\",\"msg\":{\"t\":\"unpair\"}}"
+      "data": "{\"to\":\"host\",\"msg\":{\"t\":\"unbind-phone-controller\"}}"
     },
     {
       "on": "relay",
       "kind": "frame",
       "dir": "relay→client",
       "who": "alice",
-      "data": "{\"type\":\"env\",\"env\":{\"from\":\"3d3052fe831a42c6\",\"to\":\"host\",\"msg\":{\"t\":\"unpair\"}}}"
+      "data": "{\"type\":\"env\",\"env\":{\"from\":\"3d3052fe831a42c6\",\"to\":\"host\",\"msg\":{\"t\":\"unbind-phone-controller\"}}}"
     },
     {
       "on": "relay",
@@ -397,14 +397,14 @@
       "kind": "frame",
       "dir": "relay→client",
       "who": "alice",
-      "data": "{\"type\":\"peers\",\"ids\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"remotes\":[]}"
+      "data": "{\"type\":\"peers\",\"ids\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"phoneControllers\":[]}"
     },
     {
       "on": "relay",
       "kind": "frame",
       "dir": "relay→client",
       "who": "bob",
-      "data": "{\"type\":\"peers\",\"ids\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"remotes\":[]}"
+      "data": "{\"type\":\"peers\",\"ids\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"phoneControllers\":[]}"
     },
     {
       "on": "relay",
@@ -425,7 +425,7 @@
       "kind": "frame",
       "dir": "relay→client",
       "who": "alice",
-      "data": "{\"type\":\"peers\",\"ids\":[\"d65df89f702eec58\"],\"remotes\":[]}"
+      "data": "{\"type\":\"peers\",\"ids\":[\"d65df89f702eec58\"],\"phoneControllers\":[]}"
     },
     {
       "on": "relay",
@@ -482,7 +482,7 @@
     {
       "on": "table",
       "kind": "link",
-      "link": "https://roulette.housetandem.com/remote?room=WIRE01&t=relay#k=202122232425262728292a2b2c2d2e2f",
+      "link": "https://roulette.housetandem.com/phone?room=WIRE01&t=relay#k=202122232425262728292a2b2c2d2e2f",
       "parsed": {
         "room": "WIRE01",
         "transport": "relay",
@@ -494,14 +494,14 @@
       "kind": "data",
       "from": "bob",
       "to": "roulette-WIRE01-host",
-      "data": "{\"from\":\"3d3052fe831a42c6\",\"to\":\"host\",\"msg\":{\"t\":\"pair\",\"remoteId\":\"b5aae895135c98d3\"}}"
+      "data": "{\"from\":\"3d3052fe831a42c6\",\"to\":\"host\",\"msg\":{\"t\":\"bind-phone-controller\",\"phoneControllerId\":\"b5aae895135c98d3\"}}"
     },
     {
       "on": "peerjs",
       "kind": "data",
       "from": "roulette-WIRE01-host",
       "to": "bob",
-      "data": "{\"from\":\"d65df89f702eec58\",\"to\":\"all\",\"msg\":{\"t\":\"state\",\"players\":[{\"id\":\"d65df89f702eec58\",\"name\":\"alice\",\"color\":\"#e63946\",\"joinedAt\":1767225600000},{\"id\":\"3d3052fe831a42c6\",\"name\":\"bob\",\"color\":\"#2a9d8f\",\"joinedAt\":1767225601000,\"remoteId\":\"b5aae895135c98d3\",\"remoteOnline\":false}],\"game\":{\"phase\":\"lobby\",\"spinnerId\":null,\"turnOrder\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"chips\":{\"d65df89f702eec58\":1000,\"3d3052fe831a42c6\":1000},\"bets\":{},\"rounds\":10,\"spun\":0,\"winnerIds\":[],\"lastSpin\":null,\"history\":[],\"firstSpinnerIndex\":0},\"hostId\":\"d65df89f702eec58\"}}"
+      "data": "{\"from\":\"d65df89f702eec58\",\"to\":\"all\",\"msg\":{\"t\":\"state\",\"players\":[{\"id\":\"d65df89f702eec58\",\"name\":\"alice\",\"color\":\"#e63946\",\"joinedAt\":1767225600000},{\"id\":\"3d3052fe831a42c6\",\"name\":\"bob\",\"color\":\"#2a9d8f\",\"joinedAt\":1767225601000,\"phoneControllerId\":\"b5aae895135c98d3\",\"phoneControllerAvailable\":false}],\"game\":{\"phase\":\"lobby\",\"spinnerId\":null,\"turnOrder\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"chips\":{\"d65df89f702eec58\":1000,\"3d3052fe831a42c6\":1000},\"bets\":{},\"rounds\":10,\"spun\":0,\"winnerIds\":[],\"lastSpin\":null,\"history\":[],\"firstSpinnerIndex\":0},\"hostId\":\"d65df89f702eec58\"}}"
     },
     {
       "on": "peerjs",
@@ -513,56 +513,56 @@
       "kind": "connect",
       "from": "phone",
       "to": "roulette-WIRE01-host",
-      "options": "{\"reliable\":true,\"serialization\":\"json\",\"metadata\":{\"playerId\":\"b5aae895135c98d3\",\"key\":\"202122232425262728292a2b2c2d2e2f\",\"role\":\"remote\"}}"
+      "options": "{\"reliable\":true,\"serialization\":\"json\",\"metadata\":{\"playerId\":\"b5aae895135c98d3\",\"key\":\"202122232425262728292a2b2c2d2e2f\",\"role\":\"phone-controller\"}}"
     },
     {
       "on": "peerjs",
       "kind": "data",
       "from": "roulette-WIRE01-host",
       "to": "bob",
-      "data": "{\"from\":\"d65df89f702eec58\",\"to\":\"all\",\"msg\":{\"t\":\"state\",\"players\":[{\"id\":\"d65df89f702eec58\",\"name\":\"alice\",\"color\":\"#e63946\",\"joinedAt\":1767225600000},{\"id\":\"3d3052fe831a42c6\",\"name\":\"bob\",\"color\":\"#2a9d8f\",\"joinedAt\":1767225601000,\"remoteId\":\"b5aae895135c98d3\",\"remoteOnline\":true}],\"game\":{\"phase\":\"lobby\",\"spinnerId\":null,\"turnOrder\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"chips\":{\"d65df89f702eec58\":1000,\"3d3052fe831a42c6\":1000},\"bets\":{},\"rounds\":10,\"spun\":0,\"winnerIds\":[],\"lastSpin\":null,\"history\":[],\"firstSpinnerIndex\":0},\"hostId\":\"d65df89f702eec58\"}}"
+      "data": "{\"from\":\"d65df89f702eec58\",\"to\":\"all\",\"msg\":{\"t\":\"state\",\"players\":[{\"id\":\"d65df89f702eec58\",\"name\":\"alice\",\"color\":\"#e63946\",\"joinedAt\":1767225600000},{\"id\":\"3d3052fe831a42c6\",\"name\":\"bob\",\"color\":\"#2a9d8f\",\"joinedAt\":1767225601000,\"phoneControllerId\":\"b5aae895135c98d3\",\"phoneControllerAvailable\":true}],\"game\":{\"phase\":\"lobby\",\"spinnerId\":null,\"turnOrder\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"chips\":{\"d65df89f702eec58\":1000,\"3d3052fe831a42c6\":1000},\"bets\":{},\"rounds\":10,\"spun\":0,\"winnerIds\":[],\"lastSpin\":null,\"history\":[],\"firstSpinnerIndex\":0},\"hostId\":\"d65df89f702eec58\"}}"
     },
     {
       "on": "peerjs",
       "kind": "data",
       "from": "roulette-WIRE01-host",
       "to": "phone",
-      "data": "{\"from\":\"d65df89f702eec58\",\"to\":\"all\",\"msg\":{\"t\":\"state\",\"players\":[{\"id\":\"d65df89f702eec58\",\"name\":\"alice\",\"color\":\"#e63946\",\"joinedAt\":1767225600000},{\"id\":\"3d3052fe831a42c6\",\"name\":\"bob\",\"color\":\"#2a9d8f\",\"joinedAt\":1767225601000,\"remoteId\":\"b5aae895135c98d3\",\"remoteOnline\":true}],\"game\":{\"phase\":\"lobby\",\"spinnerId\":null,\"turnOrder\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"chips\":{\"d65df89f702eec58\":1000,\"3d3052fe831a42c6\":1000},\"bets\":{},\"rounds\":10,\"spun\":0,\"winnerIds\":[],\"lastSpin\":null,\"history\":[],\"firstSpinnerIndex\":0},\"hostId\":\"d65df89f702eec58\"}}"
+      "data": "{\"from\":\"d65df89f702eec58\",\"to\":\"all\",\"msg\":{\"t\":\"state\",\"players\":[{\"id\":\"d65df89f702eec58\",\"name\":\"alice\",\"color\":\"#e63946\",\"joinedAt\":1767225600000},{\"id\":\"3d3052fe831a42c6\",\"name\":\"bob\",\"color\":\"#2a9d8f\",\"joinedAt\":1767225601000,\"phoneControllerId\":\"b5aae895135c98d3\",\"phoneControllerAvailable\":true}],\"game\":{\"phase\":\"lobby\",\"spinnerId\":null,\"turnOrder\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"chips\":{\"d65df89f702eec58\":1000,\"3d3052fe831a42c6\":1000},\"bets\":{},\"rounds\":10,\"spun\":0,\"winnerIds\":[],\"lastSpin\":null,\"history\":[],\"firstSpinnerIndex\":0},\"hostId\":\"d65df89f702eec58\"}}"
     },
     {
       "on": "peerjs",
       "kind": "data",
       "from": "phone",
       "to": "roulette-WIRE01-host",
-      "data": "{\"from\":\"b5aae895135c98d3\",\"to\":\"host\",\"msg\":{\"t\":\"remote-hello\"}}"
+      "data": "{\"from\":\"b5aae895135c98d3\",\"to\":\"host\",\"msg\":{\"t\":\"phone-controller-hello\"}}"
     },
     {
       "on": "peerjs",
       "kind": "data",
       "from": "roulette-WIRE01-host",
       "to": "bob",
-      "data": "{\"from\":\"d65df89f702eec58\",\"to\":\"all\",\"msg\":{\"t\":\"state\",\"players\":[{\"id\":\"d65df89f702eec58\",\"name\":\"alice\",\"color\":\"#e63946\",\"joinedAt\":1767225600000},{\"id\":\"3d3052fe831a42c6\",\"name\":\"bob\",\"color\":\"#2a9d8f\",\"joinedAt\":1767225601000,\"remoteId\":\"b5aae895135c98d3\",\"remoteOnline\":true}],\"game\":{\"phase\":\"lobby\",\"spinnerId\":null,\"turnOrder\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"chips\":{\"d65df89f702eec58\":1000,\"3d3052fe831a42c6\":1000},\"bets\":{},\"rounds\":10,\"spun\":0,\"winnerIds\":[],\"lastSpin\":null,\"history\":[],\"firstSpinnerIndex\":0},\"hostId\":\"d65df89f702eec58\"}}"
+      "data": "{\"from\":\"d65df89f702eec58\",\"to\":\"all\",\"msg\":{\"t\":\"state\",\"players\":[{\"id\":\"d65df89f702eec58\",\"name\":\"alice\",\"color\":\"#e63946\",\"joinedAt\":1767225600000},{\"id\":\"3d3052fe831a42c6\",\"name\":\"bob\",\"color\":\"#2a9d8f\",\"joinedAt\":1767225601000,\"phoneControllerId\":\"b5aae895135c98d3\",\"phoneControllerAvailable\":true}],\"game\":{\"phase\":\"lobby\",\"spinnerId\":null,\"turnOrder\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"chips\":{\"d65df89f702eec58\":1000,\"3d3052fe831a42c6\":1000},\"bets\":{},\"rounds\":10,\"spun\":0,\"winnerIds\":[],\"lastSpin\":null,\"history\":[],\"firstSpinnerIndex\":0},\"hostId\":\"d65df89f702eec58\"}}"
     },
     {
       "on": "peerjs",
       "kind": "data",
       "from": "roulette-WIRE01-host",
       "to": "phone",
-      "data": "{\"from\":\"d65df89f702eec58\",\"to\":\"all\",\"msg\":{\"t\":\"state\",\"players\":[{\"id\":\"d65df89f702eec58\",\"name\":\"alice\",\"color\":\"#e63946\",\"joinedAt\":1767225600000},{\"id\":\"3d3052fe831a42c6\",\"name\":\"bob\",\"color\":\"#2a9d8f\",\"joinedAt\":1767225601000,\"remoteId\":\"b5aae895135c98d3\",\"remoteOnline\":true}],\"game\":{\"phase\":\"lobby\",\"spinnerId\":null,\"turnOrder\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"chips\":{\"d65df89f702eec58\":1000,\"3d3052fe831a42c6\":1000},\"bets\":{},\"rounds\":10,\"spun\":0,\"winnerIds\":[],\"lastSpin\":null,\"history\":[],\"firstSpinnerIndex\":0},\"hostId\":\"d65df89f702eec58\"}}"
+      "data": "{\"from\":\"d65df89f702eec58\",\"to\":\"all\",\"msg\":{\"t\":\"state\",\"players\":[{\"id\":\"d65df89f702eec58\",\"name\":\"alice\",\"color\":\"#e63946\",\"joinedAt\":1767225600000},{\"id\":\"3d3052fe831a42c6\",\"name\":\"bob\",\"color\":\"#2a9d8f\",\"joinedAt\":1767225601000,\"phoneControllerId\":\"b5aae895135c98d3\",\"phoneControllerAvailable\":true}],\"game\":{\"phase\":\"lobby\",\"spinnerId\":null,\"turnOrder\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"chips\":{\"d65df89f702eec58\":1000,\"3d3052fe831a42c6\":1000},\"bets\":{},\"rounds\":10,\"spun\":0,\"winnerIds\":[],\"lastSpin\":null,\"history\":[],\"firstSpinnerIndex\":0},\"hostId\":\"d65df89f702eec58\"}}"
     },
     {
       "on": "peerjs",
       "kind": "data",
       "from": "roulette-WIRE01-host",
       "to": "bob",
-      "data": "{\"from\":\"d65df89f702eec58\",\"to\":\"all\",\"msg\":{\"t\":\"state\",\"players\":[{\"id\":\"d65df89f702eec58\",\"name\":\"alice\",\"color\":\"#e63946\",\"joinedAt\":1767225600000},{\"id\":\"3d3052fe831a42c6\",\"name\":\"bob\",\"color\":\"#2a9d8f\",\"joinedAt\":1767225601000,\"remoteId\":\"b5aae895135c98d3\",\"remoteOnline\":true}],\"game\":{\"phase\":\"betting\",\"spinnerId\":\"d65df89f702eec58\",\"turnOrder\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"chips\":{\"d65df89f702eec58\":1000,\"3d3052fe831a42c6\":1000},\"bets\":{},\"rounds\":10,\"spun\":0,\"winnerIds\":[],\"lastSpin\":null,\"history\":[],\"firstSpinnerIndex\":0},\"hostId\":\"d65df89f702eec58\"}}"
+      "data": "{\"from\":\"d65df89f702eec58\",\"to\":\"all\",\"msg\":{\"t\":\"state\",\"players\":[{\"id\":\"d65df89f702eec58\",\"name\":\"alice\",\"color\":\"#e63946\",\"joinedAt\":1767225600000},{\"id\":\"3d3052fe831a42c6\",\"name\":\"bob\",\"color\":\"#2a9d8f\",\"joinedAt\":1767225601000,\"phoneControllerId\":\"b5aae895135c98d3\",\"phoneControllerAvailable\":true}],\"game\":{\"phase\":\"betting\",\"spinnerId\":\"d65df89f702eec58\",\"turnOrder\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"chips\":{\"d65df89f702eec58\":1000,\"3d3052fe831a42c6\":1000},\"bets\":{},\"rounds\":10,\"spun\":0,\"winnerIds\":[],\"lastSpin\":null,\"history\":[],\"firstSpinnerIndex\":0},\"hostId\":\"d65df89f702eec58\"}}"
     },
     {
       "on": "peerjs",
       "kind": "data",
       "from": "roulette-WIRE01-host",
       "to": "phone",
-      "data": "{\"from\":\"d65df89f702eec58\",\"to\":\"all\",\"msg\":{\"t\":\"state\",\"players\":[{\"id\":\"d65df89f702eec58\",\"name\":\"alice\",\"color\":\"#e63946\",\"joinedAt\":1767225600000},{\"id\":\"3d3052fe831a42c6\",\"name\":\"bob\",\"color\":\"#2a9d8f\",\"joinedAt\":1767225601000,\"remoteId\":\"b5aae895135c98d3\",\"remoteOnline\":true}],\"game\":{\"phase\":\"betting\",\"spinnerId\":\"d65df89f702eec58\",\"turnOrder\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"chips\":{\"d65df89f702eec58\":1000,\"3d3052fe831a42c6\":1000},\"bets\":{},\"rounds\":10,\"spun\":0,\"winnerIds\":[],\"lastSpin\":null,\"history\":[],\"firstSpinnerIndex\":0},\"hostId\":\"d65df89f702eec58\"}}"
+      "data": "{\"from\":\"d65df89f702eec58\",\"to\":\"all\",\"msg\":{\"t\":\"state\",\"players\":[{\"id\":\"d65df89f702eec58\",\"name\":\"alice\",\"color\":\"#e63946\",\"joinedAt\":1767225600000},{\"id\":\"3d3052fe831a42c6\",\"name\":\"bob\",\"color\":\"#2a9d8f\",\"joinedAt\":1767225601000,\"phoneControllerId\":\"b5aae895135c98d3\",\"phoneControllerAvailable\":true}],\"game\":{\"phase\":\"betting\",\"spinnerId\":\"d65df89f702eec58\",\"turnOrder\":[\"d65df89f702eec58\",\"3d3052fe831a42c6\"],\"chips\":{\"d65df89f702eec58\":1000,\"3d3052fe831a42c6\":1000},\"bets\":{},\"rounds\":10,\"spun\":0,\"winnerIds\":[],\"lastSpin\":null,\"history\":[],\"firstSpinnerIndex\":0},\"hostId\":\"d65df89f702eec58\"}}"
     },
     {
       "on": "peerjs",
@@ -590,7 +590,7 @@
       "kind": "data",
       "from": "roulette-WIRE01-host",
       "to": "bob",
-      "data": "{\"from\":\"b5aae895135c98d3\",\"to\":\"all\",\"msg\":{\"t\":\"twist\",\"rate\":2.5},\"remote\":true}"
+      "data": "{\"from\":\"b5aae895135c98d3\",\"to\":\"all\",\"msg\":{\"t\":\"twist\",\"rate\":2.5},\"phoneController\":true}"
     },
     {
       "on": "peerjs",
@@ -604,7 +604,7 @@
       "kind": "data",
       "from": "roulette-WIRE01-host",
       "to": "bob",
-      "data": "{\"from\":\"b5aae895135c98d3\",\"to\":\"all\",\"msg\":{\"t\":\"twist\",\"rate\":4},\"remote\":true}"
+      "data": "{\"from\":\"b5aae895135c98d3\",\"to\":\"all\",\"msg\":{\"t\":\"twist\",\"rate\":4},\"phoneController\":true}"
     },
     {
       "on": "peerjs",
@@ -632,7 +632,7 @@
       "kind": "data",
       "from": "bob",
       "to": "roulette-WIRE01-host",
-      "data": "{\"from\":\"3d3052fe831a42c6\",\"to\":\"host\",\"msg\":{\"t\":\"unpair\"}}"
+      "data": "{\"from\":\"3d3052fe831a42c6\",\"to\":\"host\",\"msg\":{\"t\":\"unbind-phone-controller\"}}"
     },
     {
       "on": "peerjs",

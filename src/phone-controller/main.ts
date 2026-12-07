@@ -7,7 +7,7 @@ import { PeerJsTransport } from "../net/peerjs";
 import { peerOptions } from "../net/peerOptions";
 import type { Player } from "../net/protocol";
 import { RelayTransport } from "../net/relay";
-import { phoneControllerIdOf, phoneControllerKeyStorageKey, ROLE } from "../net/wire";
+import { phoneControllerKeyStorageKey, ROLE } from "../net/wire";
 import { Room } from "../net/room";
 import type { TransportStatus } from "../net/transport";
 import { apiBase, debug } from "../platform/env";
@@ -86,7 +86,7 @@ function boot() {
     hintTimer = setTimeout(() => ($("r-hint").textContent = ""), 2400);
   };
   /** The player whose PlayerControllerSlot holds this phone. */
-  const me = () => players.find((p) => phoneControllerIdOf(p) === selfId);
+  const me = () => players.find((p) => p.phoneControllerId === selfId);
   const byId = (id: string | null) => players.find((p) => p.id === id);
   const myTurn = () => {
     const mine = me();

@@ -1,13 +1,4 @@
 import type { Msg, Player } from "../net/protocol";
-import {
-  erasePlayerControllerSlot,
-  MSG,
-  phoneControllerAvailable,
-  phoneControllerIdOf,
-  phoneControllerIdToBind,
-  writePhoneControllerAvailable,
-  writePlayerControllerSlot,
-} from "../net/wire";
 import { normalizeSpin, spinDurationMs, type SpinInput, type SpinPlan } from "../wheel/spin";
 import { isSpot, POCKETS, ROUND_OPTIONS, WHEEL_ORDER } from "./rules";
 import {
@@ -55,6 +46,12 @@ export type HostDeps = {
   pickPocket?: () => number;
   newSeed?: () => number;
 };
+
+/** Remove the player's PlayerControllerSlot. */
+function erasePlayerControllerSlot(player: Player) {
+  delete player.phoneControllerId;
+  delete player.phoneControllerAvailable;
+}
 
 export function sanitizeName(name: unknown): string {
   const clean = typeof name === "string" ? name.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, MAX_NAME) : "";
@@ -171,15 +168,17 @@ export class HostAuthority {
     if (!player || typeof phoneControllerId !== "string" || !PHONE_CONTROLLER_ID_RE.test(phoneControllerId)) return [];
     if (this.players.some((p) => p.id === phoneControllerId)) return [];
     for (const p of this.players) {
-      if (phoneControllerIdOf(p) === phoneControllerId) erasePlayerControllerSlot(p);
+      if (p.phoneControllerId === phoneControllerId) erasePlayerControllerSlot(p);
     }
-    writePlayerControllerSlot(player, phoneControllerId);
+    // The new slot's phone controller is Unavailable until the transport reports it connected.
+    player.phoneControllerId = phoneControllerId;
+    player.phoneControllerAvailable = false;
     return [this.state()];
   }
 
   unbindPlayerControllerSlot(from: string): Msg[] {
     const player = this.players.find((p) => p.id === from);
-    if (!player || !phoneControllerIdOf(player)) return [];
+    if (!player || !player.phoneControllerId) return [];
     erasePlayerControllerSlot(player);
     return [this.state()];
   }
@@ -188,11 +187,10 @@ export class HostAuthority {
   updatePhoneControllerAvailability(connected: Set<string>): Msg[] {
     let changed = false;
     for (const p of this.players) {
-      const phoneControllerId = phoneControllerIdOf(p);
-      if (!phoneControllerId) continue;
-      const available = connected.has(phoneControllerId);
-      if (phoneControllerAvailable(p) !== available) {
-        writePhoneControllerAvailable(p, available);
+      if (!p.phoneControllerId) continue;
+      const available = connected.has(p.phoneControllerId);
+      if (p.phoneControllerAvailable !== available) {
+        p.phoneControllerAvailable = available;
         changed = true;
       }
     }
@@ -206,9 +204,9 @@ export class HostAuthority {
    */
   handle(from: string, msg: Msg, fromPhoneController = false): Msg[] {
     if (fromPhoneController) {
-      if (msg.t === MSG.phoneControllerHello) return [this.state()];
+      if (msg.t === "phone-controller-hello") return [this.state()];
       if (msg.t !== "spin") return [];
-      const owner = this.players.find((p) => phoneControllerIdOf(p) === from);
+      const owner = this.players.find((p) => p.phoneControllerId === from);
       return owner ? this.spin(owner.id, msg.input) : [];
     }
     switch (msg.t) {
@@ -220,9 +218,9 @@ export class HostAuthority {
         return this.clearBets(from);
       case "spin":
         return this.spin(from, msg.input);
-      case MSG.bindPlayerControllerSlot:
-        return this.bindPlayerControllerSlot(from, phoneControllerIdToBind(msg));
-      case MSG.unbindPlayerControllerSlot:
+      case "bind-phone-controller":
+        return this.bindPlayerControllerSlot(from, msg.phoneControllerId);
+      case "unbind-phone-controller":
         return this.unbindPlayerControllerSlot(from);
       default:
         return [];

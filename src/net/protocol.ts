@@ -1,7 +1,7 @@
 import type { GameState } from "../game/roulette";
 import type { Spot } from "../game/rules";
 import type { SpinInput, SpinPlan } from "../wheel/spin";
-import { MSG, type PhoneControllerMsg, type PlayerControllerSlotFields, type Role, type SentByPhoneControllerField } from "./wire";
+import type { Role } from "./wire";
 
 export type { Role, SpinInput, SpinPlan };
 
@@ -11,7 +11,15 @@ export type Player = {
   avatarUrl?: string;
   color: string;
   joinedAt: number;
-} & PlayerControllerSlotFields; // the player's phone controller, if one is bound (wire.ts, PHONE-CONTROLLER.md)
+  /**
+   * The player's PlayerControllerSlot for a phone (PHONE-CONTROLLER.md): the id
+   * of the phone controller bound to this player. There is no slot object; the
+   * slot exists while this is present.
+   */
+  phoneControllerId?: string;
+  /** Whether that phone controller is Available (connected) right now. */
+  phoneControllerAvailable?: boolean;
+};
 
 export type Msg =
   /** peer → host, on (re)connect */
@@ -28,13 +36,17 @@ export type Msg =
   | { t: "spin"; input: SpinInput }
   /** host → all. `game` is the state to show once the ball settles, about `landsInMs` after this arrives. */
   | { t: "spun"; plan: SpinPlan; game: GameState; landsInMs?: number }
-  /** Binding and unbinding a player's phone controller, and the phone's own hello: see wire.ts. */
-  | PhoneControllerMsg;
+  /** player → host: bind this phone controller to me, replacing any other */
+  | { t: "bind-phone-controller"; phoneControllerId: string }
+  /** player → host: unbind my phone controller */
+  | { t: "unbind-phone-controller" }
+  /** phone controller → host, on (re)connect: please send the current state */
+  | { t: "phone-controller-hello" };
 
 export type Target = "host" | "all";
 
-/** Whether the sender connected as a phone controller is marked by the transport (wire.ts), never by the sender. */
-export type Envelope = { from: string; to: Target; msg: Msg } & SentByPhoneControllerField;
+/** `phoneController`: the sender connected as a phone controller. Set by the relay or the PeerJS host, never taken from the sender. */
+export type Envelope = { from: string; to: Target; msg: Msg; phoneController?: boolean };
 
 /** The only message type a non-host may broadcast; transports drop the rest. */
 export const CLIENT_BROADCASTS: ReadonlySet<string> = new Set(["twist"]);
@@ -42,7 +54,18 @@ export const CLIENT_BROADCASTS: ReadonlySet<string> = new Set(["twist"]);
 /** Cosmetic broadcasts that transports rate-limit per sender. */
 export const THROTTLED = "twist";
 
-const MSG_TYPES = new Set(["hello", "state", "twist", "bet", "clear-bets", "spin", "spun", ...Object.values(MSG)]);
+const MSG_TYPES = new Set([
+  "hello",
+  "state",
+  "twist",
+  "bet",
+  "clear-bets",
+  "spin",
+  "spun",
+  "bind-phone-controller",
+  "unbind-phone-controller",
+  "phone-controller-hello",
+]);
 
 /** Light structural validation for anything arriving off the wire. */
 export function isEnvelope(value: unknown): value is Envelope {

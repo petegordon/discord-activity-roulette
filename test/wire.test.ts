@@ -1,18 +1,25 @@
 /**
- * Pins the wire. Tabs stay open across deploys and the relay Worker serves
- * old and new clients at once, so nothing that travels or persists may change
- * when code is renamed.
+ * Pins the wire: what travels between a browser, the relay Worker and a
+ * PeerJS host, by name and in order.
  *
  * For one fixed session (two players join, one binds a phone, the phone says
  * hello, twists and spins, the player unbinds it) this records, in order:
  * every URL dialled, every frame sent either way, every Durable Object
  * attachment written, and every close code. It does that once through the
  * real relay Worker code and once through the PeerJS transport, and compares
- * the lot with test/fixtures/wire.json, which was captured from the code as
- * it was before the phone-controller rename.
+ * the lot with test/fixtures/wire.json.
  *
- * Do not regenerate the fixture to make this pass. A diff here means old tabs
- * and the deployed relay would stop understanding new ones.
+ * The fixture was recorded again, on purpose, when the wire names moved to
+ * the phone-controller vocabulary (controller lab #188): /phone,
+ * role "phone-controller", bind-phone-controller { phoneControllerId },
+ * unbind-phone-controller, phone-controller-hello, phoneControllerId and
+ * phoneControllerAvailable on a player, `phoneController` on an envelope and
+ * `phoneControllers` in the peers frame. Nothing else in it changed.
+ *
+ * A diff here means the wire changed. Every deploy updates the table, the
+ * phone page and the Worker together, so a change is allowed, but only a
+ * deliberate one: record the fixture again and say what changed and why.
+ * Don't record it again just to make this pass.
  * (Capture: WIRE_CAPTURE=1 npx vitest run test/wire.test.ts)
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -251,7 +258,7 @@ async function session(
   await step();
 }
 
-describe("the wire is unchanged", () => {
+describe("the wire", () => {
   it("relay: URLs dialled, frames both ways, Durable Object attachments and close codes", async () => {
     const log: Entry[] = [];
     const names = new Map<string, string>();
@@ -409,6 +416,25 @@ describe("the wire is unchanged", () => {
     });
 
     await check("relay", log);
+  });
+
+  it("relay: after a deploy, the old phone link is redirected and the old role is refused", async () => {
+    const workerPath = "../worker/src/index";
+    const worker = (await import(/* @vite-ignore */ workerPath)) as { default: { fetch(req: Request, env: unknown): Promise<Response> } };
+    const { playerIdFromKey } = await import("../src/net/identityKey");
+
+    // A QR code still on a screen, or a phone tab left open and reloaded: one redirect to the page's new address.
+    const moved = await worker.default.fetch(new Request("https://roulette.example/remote?room=WIRE01&t=relay"), {});
+    expect(moved.status).toBe(302);
+    expect(moved.headers.get("Location")).toBe("https://roulette.example/phone?room=WIRE01&t=relay");
+
+    // A phone page loaded before the deploy still dials with role=remote. It must not be taken for a player.
+    const id = await playerIdFromKey(KEYS.phone);
+    const dial = (role: string) =>
+      worker.default.fetch(new Request(`https://roulette.example/api/relay/WIRE01?id=${id}&key=${KEYS.phone}&role=${role}`, { headers: { Upgrade: "websocket" } }), {});
+    const refused = await dial("remote");
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toEqual({ error: "bad role" });
   });
 
   it("peerjs: peer ids registered, connection metadata, and every envelope sent", async () => {

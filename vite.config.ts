@@ -12,7 +12,7 @@ export default defineConfig({
     target: "es2022",
     chunkSizeWarningLimit: 1500,
     // The table, the phone controller page (PHONE-CONTROLLER.md), Learn to spin at /practice, and Calibrate at /calibrate.
-    // remote.html keeps its name: it is served at /remote, where QR codes and shared links point (src/net/wire.ts).
-    rollupOptions: { input: { main: "index.html", "phone-controller": "remote.html", practice: "practice.html", calibrate: "calibrate.html" } },
+    // phone.html is named for its address: the static files serve it at /phone, where QR codes and links point (src/net/wire.ts).
+    rollupOptions: { input: { main: "index.html", "phone-controller": "phone.html", practice: "practice.html", calibrate: "calibrate.html" } },
   },
 });

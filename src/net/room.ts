@@ -2,7 +2,7 @@ import { HostAuthority } from "../game/host";
 import { createGame, type GameState } from "../game/roulette";
 import type { Spot } from "../game/rules";
 import type { Envelope, Msg, Player, Role, SpinInput, SpinPlan } from "./protocol";
-import { bindPlayerControllerSlotMsg, phoneControllerHelloMsg, phoneControllerIdOf, ROLE, sentByPhoneController, unbindPlayerControllerSlotMsg } from "./wire";
+import { ROLE } from "./wire";
 import { MAX_WHEEL } from "../wheel/spin";
 import { Emitter, type Transport, type TransportStatus } from "./transport";
 
@@ -110,11 +110,11 @@ export class Room {
 
   /** Bind a phone controller to our player (replacing any other). The host creates the slot. */
   bindPlayerControllerSlot(phoneControllerId: string) {
-    this.request(bindPlayerControllerSlotMsg(phoneControllerId));
+    this.request({ t: "bind-phone-controller", phoneControllerId });
   }
 
   unbindPlayerControllerSlot() {
-    this.request(unbindPlayerControllerSlotMsg());
+    this.request({ t: "unbind-phone-controller" });
   }
 
   /** The player whose turn it is to spin, or the phone controller bound to them. */
@@ -122,7 +122,7 @@ export class Room {
     const spinner = this.game.spinnerId;
     if (!spinner) return false;
     const player = this.players.find((p) => p.id === spinner);
-    return id === spinner || id === (player && phoneControllerIdOf(player));
+    return id === spinner || id === player?.phoneControllerId;
   }
 
   private request(msg: Msg) {
@@ -158,7 +158,7 @@ export class Room {
       return;
     }
     if (env.to === "host") {
-      if (this.authority) this.broadcast(this.authority.handle(env.from, msg, sentByPhoneController(env)));
+      if (this.authority) this.broadcast(this.authority.handle(env.from, msg, env.phoneController === true));
       return;
     }
     // Only the host broadcasts state and spins (transports enforce this too).
@@ -168,7 +168,7 @@ export class Room {
   private onHostChange(isHost: boolean) {
     if (this.role === ROLE.phoneController) {
       // Transports never make a phone controller the host; just ask whoever is for the state.
-      this.transport.send(phoneControllerHelloMsg(), "host");
+      this.transport.send({ t: "phone-controller-hello" }, "host");
       this.events.emit("role", false);
       return;
     }

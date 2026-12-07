@@ -1,7 +1,6 @@
 import { net, staked, type GameState, type SpinRecord } from "./game/roulette";
 import { CHIP_VALUES, OUTSIDE_SPOTS, pocketColor, ROUND_OPTIONS, DEFAULT_ROUNDS, spotLabel, type Spot } from "./game/rules";
 import type { Player } from "./net/protocol";
-import { phoneControllerAvailable, phoneControllerIdOf } from "./net/wire";
 import type { TransportStatus } from "./net/transport";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -239,8 +238,8 @@ export class UI {
           const li = el("li", { className: "player" + (p.id === game.spinnerId && playing ? " spinner" : "") });
           li.style.setProperty("--pc", p.color);
           li.append(avatar(p), el("span", { className: "name", text: p.id === selfId ? `${p.name} (you)` : p.name }));
-          if (phoneControllerIdOf(p)) {
-            const available = phoneControllerAvailable(p);
+          if (p.phoneControllerId) {
+            const available = p.phoneControllerAvailable;
             const badge = el("span", { className: "phone-controller-badge" + (available ? " available" : ""), text: "📱" });
             badge.title = available ? "Phone controller connected" : "Phone controller not connected";
             li.append(badge);
