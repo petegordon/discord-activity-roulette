@@ -14,7 +14,6 @@ import type { Transport } from "./net/transport";
 import { startDiscord, type DiscordSession } from "./platform/discord";
 import { apiBase, debug, inDiscord, transportChoice } from "./platform/env";
 import { inviteLink, standaloneRoom, storedName, storeName } from "./platform/identity";
-import { phoneControllerAvailable, phoneControllerIdOf } from "./net/wire";
 import { phoneControllerLink } from "./phone-controller/link";
 import { WheelScene } from "./render/scene";
 import { UI } from "./ui";
@@ -161,12 +160,12 @@ async function boot() {
   /** The host has bound our PlayerControllerSlot to the phone controller we made the link for. */
   const slotBound = () => {
     const mine = me();
-    return !!phoneController && !!mine && phoneControllerIdOf(mine) === phoneController.id;
+    return !!phoneController && !!mine && mine.phoneControllerId === phoneController.id;
   };
   /** Our phone controller is Available: bound to us and connected to the table right now. */
   const phoneAvailable = () => {
     const mine = me();
-    return slotBound() && !!mine && !!phoneControllerAvailable(mine);
+    return slotBound() && !!mine && !!mine.phoneControllerAvailable;
   };
   let phoneWasAvailable = false;
 
@@ -210,7 +209,7 @@ async function boot() {
   /** The host may have lost our slot (e.g. we were dropped and rejoined); quietly bind it again. */
   function keepSlotBound() {
     const mine = me();
-    if (!phoneController || !mine || phoneControllerIdOf(mine) === phoneController.id || Date.now() - phoneController.sentAt < REBIND_MS) return;
+    if (!phoneController || !mine || mine.phoneControllerId === phoneController.id || Date.now() - phoneController.sentAt < REBIND_MS) return;
     phoneController.sentAt = Date.now();
     r.bindPlayerControllerSlot(phoneController.id);
   }

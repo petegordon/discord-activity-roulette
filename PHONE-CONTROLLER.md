@@ -25,7 +25,7 @@ Discord runs Activities in a cross-origin iframe that isn't delegated the `accel
 - Once the phone connects, everyone sees a 📱 badge on your chip and the sheet closes.
 - **New link** revokes the old one; **Disconnect** stops using the phone.
 
-## On the phone (`/remote`)
+## On the phone (`/phone`)
 
 - **Tap to connect** (this also asks for motion permission on iPhone, from inside the tap).
 - On your turn: **HOLD & TWIST**. A little wheel on the phone turns with your twist while the real one turns on the table. Then **NOW FLICK!** launches the ball.
@@ -41,22 +41,28 @@ Discord runs Activities in a cross-origin iframe that isn't delegated the `accel
 
 ## Names on the wire
 
-The code used to call the phone a "spinner remote" and the slot a "pairing". Those words still travel and are still stored, because tabs stay open across deploys, the relay serves old and new clients at once, and QR codes and links outlive both. They must not be renamed. They are kept in two files, `src/net/wire.ts` (shared) and `worker/src/wire.ts` (what only the Worker writes), and nothing else in the code uses them.
+The wire uses the same words as the code. Every deploy updates the table, the phone page and the Worker together, so a wire name can change when the vocabulary does; the names below replaced the older "remote" and "pair" ones in one step (controller lab #188).
 
-| In the code | On the wire or in storage |
+| What | On the wire |
 |---|---|
-| bind a PlayerControllerSlot (player → host) | message `{ t: "pair", remoteId }` |
-| unbind it (player → host) | message `{ t: "unpair" }` |
-| the phone controller's hello (phone → host) | message `{ t: "remote-hello" }` |
-| a player's slot: its phone controller's id | `remoteId` on the player in `state` |
-| that phone controller is Available | `remoteOnline` on the player in `state` |
-| the sender is a phone controller | `remote: true` on the envelope |
-| the phone-controller role | `role: "remote"` (relay URL `?role=remote`, PeerJS connection metadata, the relay's socket attachment) |
-| connected phone controllers | `remotes` in the relay's `peers` frame |
-| the phone controller page | `/remote` (`remote.html`), with `?room=`, `?t=` and `#k=` |
-| the phone's saved key | `sessionStorage` key `roulette.remote.<room>` |
+| bind a PlayerControllerSlot (player → host) | message `{ t: "bind-phone-controller", phoneControllerId }` |
+| unbind it (player → host) | message `{ t: "unbind-phone-controller" }` |
+| the phone controller's hello (phone → host) | message `{ t: "phone-controller-hello" }` |
+| a player's slot: its phone controller's id | `phoneControllerId` on the player in `state` |
+| that phone controller is Available | `phoneControllerAvailable` on the player in `state` |
+| the sender is a phone controller | `phoneController: true` on the envelope |
+| the phone-controller role | `role: "phone-controller"` (relay URL `?role=phone-controller`, PeerJS connection metadata, the relay's socket attachment) |
+| connected phone controllers | `phoneControllers` in the relay's `peers` frame |
+| the phone controller page | `/phone` (`phone.html`), with `?room=`, `?t=` and `#k=` |
 
-`test/wire.test.ts` plays one whole session through the relay Worker code and through PeerJS, and compares every URL dialled, every frame, every socket attachment and every close code with `test/fixtures/wire.json`, a capture made before the rename.
+Two things still say "remote":
+
+- **The phone's saved key** is in `sessionStorage` under `roulette.remote.<room>`. Stored data outlives a deploy, so the key keeps its name.
+- **The page's old address.** The Worker redirects `/remote` (with its query string) to `/phone`, so a QR code still on a screen, a link already shared or a phone tab left open gets to the page. The key is in the `#` fragment, which the browser carries across the redirect.
+
+A page loaded before a deploy keeps its old script until it is reloaded. The relay and the PeerJS host refuse a connection whose role they don't know (the old `role=remote`), so an old phone page can never be taken for a player; reloading it fixes it.
+
+`test/wire.test.ts` plays one whole session through the relay Worker code and through PeerJS, and compares every URL dialled, every frame, every socket attachment and every close code with `test/fixtures/wire.json`. Change the wire only on purpose: record the fixture again and say what changed.
 
 ## Tests
 

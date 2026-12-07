@@ -1,5 +1,5 @@
 import { isEnvelope, type Msg, type Role, type Target } from "./protocol";
-import { phoneControllerIdsIn, RELAY_ROLE_PARAM, ROLE, type RelayPeersPhoneControllersField } from "./wire";
+import { RELAY_ROLE_PARAM, ROLE } from "./wire";
 import { Emitter, type Transport, type TransportEvents } from "./transport";
 
 /** Also how the relay spots a dead host: see STALE_MS in the Worker. */
@@ -78,10 +78,10 @@ export class RelayTransport implements Transport {
       } catch {
         return;
       }
-      const d = data as { type?: string; ids?: unknown; env?: unknown } & RelayPeersPhoneControllersField;
+      const d = data as { type?: string; ids?: unknown; phoneControllers?: unknown; env?: unknown };
       if (d.type === "peers" && Array.isArray(d.ids)) {
         const strings = (xs: unknown) => (Array.isArray(xs) ? xs.filter((x): x is string => typeof x === "string") : []);
-        this.onPeers(strings(d.ids), strings(phoneControllerIdsIn(d)));
+        this.onPeers(strings(d.ids), strings(d.phoneControllers));
         if (!this.connectedOnce) {
           this.connectedOnce = true;
           resolve?.();

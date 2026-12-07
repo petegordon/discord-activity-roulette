@@ -8,8 +8,7 @@
 // 3. The host leaves; Bob takes over and his phone keeps working.
 // 4. "New link" on the table makes the old phone link stop working.
 //
-// "/remote" in the links and `remoteOnline` in the state are wire names that
-// must not change; see src/net/wire.ts.
+// 5. The page's old address, /remote, still gets a phone to the page (the Worker redirects it).
 import { chromium } from "playwright-core";
 import { randomBytes } from "node:crypto";
 import { mkdirSync } from "node:fs";
@@ -115,7 +114,7 @@ const game = (page) => page.evaluate(() => window.roulette.room.game);
 
 try {
   // ---- 1. A phone controller that shows up first never becomes host ----
-  const early = await phone(`${base}/remote?room=${room}&t=${transport}&debug#k=${randomBytes(16).toString("hex")}`, "early-phone");
+  const early = await phone(`${base}/phone?room=${room}&t=${transport}&debug#k=${randomBytes(16).toString("hex")}`, "early-phone");
   await early.waitForTimeout(1500);
   const alice = await table("Alice");
   await alice.waitForFunction(() => window.roulette.room.isHost, null, { timeout: 30_000, ...poll });
@@ -129,14 +128,14 @@ try {
   await bob.click("#lobby-phone");
   await bob.waitForSelector("#phone-sheet:not([hidden]) #phone-sheet-qr svg", { timeout: 5_000 });
   const link = (await bob.textContent("#phone-sheet-link")).trim();
-  if (!link.includes("/remote?") || !link.includes("#k=")) fail(`bad link ${link}`);
+  if (!link.includes("/phone?") || !link.includes("#k=")) fail(`bad link ${link}`);
   await bob.screenshot({ path: `${outDir}/phone-controller-${transport}-sheet.png` });
 
   const bobPhone = await phone(link, "phone");
   const bobId = await selfId(bob);
   /** Wait until Bob's phone controller is Available (or not), as this page sees it. */
   const phoneAvailable = (page, want) =>
-    page.waitForFunction(([id, w]) => window.roulette.room.players.find((p) => p.id === id)?.remoteOnline === w, [bobId, want], { timeout: 30_000, ...poll });
+    page.waitForFunction(([id, w]) => window.roulette.room.players.find((p) => p.id === id)?.phoneControllerAvailable === w, [bobId, want], { timeout: 30_000, ...poll });
   await phoneAvailable(bob, true);
   await phoneAvailable(alice, true); // everyone sees the 📱 badge
   await bob.waitForSelector("#phone-sheet", { state: "hidden", timeout: 5_000 });
@@ -199,6 +198,17 @@ try {
   await bobPhone.waitForSelector("#r-message:not([hidden])", { timeout: 10_000 });
   console.log("after New link, old phone says:", await bobPhone.textContent("#r-msg-title"));
   await phoneAvailable(bob, false);
+
+  // ---- 5. The page's old address: the Worker redirects /remote, with its query string, to /phone ----
+  await bob.waitForFunction((old) => document.querySelector("#phone-sheet-link")?.textContent?.trim() !== old, link, { timeout: 5_000, ...poll });
+  const newLink = (await bob.textContent("#phone-sheet-link")).trim();
+  const oldAddress = newLink.replace("/phone?", "/remote?");
+  if (oldAddress === newLink) fail(`no /phone? in ${newLink}`);
+  const viaOldAddress = await phone(oldAddress, "phone-old-address");
+  await phoneAvailable(bob, true);
+  const landed = new URL(viaOldAddress.url());
+  if (landed.pathname !== "/phone" || landed.searchParams.get("room") !== room) fail(`the old address ended up at ${landed.pathname}${landed.search}`);
+  console.log("old /remote link: redirected to", landed.pathname + landed.search, "and the phone connected for Bob");
 
   console.log("errors:", errors.length ? errors : "none");
   await browser.close();

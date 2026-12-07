@@ -2,34 +2,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HostAuthority } from "../src/game/host";
 import type { Envelope, Msg, Target } from "../src/net/protocol";
 import { RelayTransport } from "../src/net/relay";
-import {
-  bindPlayerControllerSlotMsg as bind,
-  phoneControllerAvailable,
-  phoneControllerHelloMsg,
-  phoneControllerIdOf,
-  phoneControllerKeyStorageKey,
-  PHONE_CONTROLLER_PATH,
-  ROLE,
-  unbindPlayerControllerSlotMsg as unbind,
-  writePhoneControllerAvailable,
-  writePlayerControllerSlot,
-  type Role,
-} from "../src/net/wire";
+import { FORMER_PHONE_CONTROLLER_PATH, phoneControllerKeyStorageKey, PHONE_CONTROLLER_PATH, readRole, ROLE, type Role } from "../src/net/wire";
 import { Room } from "../src/net/room";
 import { Emitter, type Transport, type TransportEvents } from "../src/net/transport";
 import { motionVerdict, type MotionEnv } from "../src/platform/capabilities";
 import { splitPeers } from "../worker/src/peers";
+import { movedPhoneControllerPage } from "../worker/src/wire";
 import { DISCORD_ROOM_RE, discordRoom, roomTicket, verifyRoomTicket } from "../worker/src/roomTicket";
 
 const R1 = "0123456789abcdef";
 const R2 = "fedcba9876543210";
 /** What a player with a slot looks like in a "state" message. */
-const slot = (phoneControllerId: string, available: boolean) => {
-  const fields = {};
-  writePlayerControllerSlot(fields, phoneControllerId);
-  writePhoneControllerAvailable(fields, available);
-  return fields;
-};
+const slot = (phoneControllerId: string, available: boolean) => ({ phoneControllerId, phoneControllerAvailable: available });
+const bind = (phoneControllerId: string): Msg => ({ t: "bind-phone-controller", phoneControllerId });
+const unbind = (): Msg => ({ t: "unbind-phone-controller" });
+const phoneControllerHelloMsg = (): Msg => ({ t: "phone-controller-hello" });
 const spinMsg: Msg = { t: "spin", input: { wheel: 3, ball: 0.5, source: "motion" } };
 
 function setupHost() {
@@ -86,8 +73,8 @@ describe("HostAuthority PlayerControllerSlots", () => {
     host.start(10);
     expect(host.handle(R1, spinMsg, true)).toEqual([]); // the old link is dead
     host.handle("b", bind(R2));
-    expect(phoneControllerIdOf(host.players.find((p) => p.id === "a")!)).toBeUndefined();
-    expect(phoneControllerIdOf(host.players.find((p) => p.id === "b")!)).toBe(R2);
+    expect(host.players.find((p) => p.id === "a")!.phoneControllerId).toBeUndefined();
+    expect(host.players.find((p) => p.id === "b")!.phoneControllerId).toBe(R2);
   });
 
   it("unbinds, tracks Available and Unavailable, and keeps slots across a migration", () => {
@@ -95,14 +82,14 @@ describe("HostAuthority PlayerControllerSlots", () => {
     host.handle("a", bind(R1));
     expect(host.updatePhoneControllerAvailability(new Set(["a", "b", R1]))[0]?.t).toBe("state");
     expect(host.updatePhoneControllerAvailability(new Set(["a", "b", R1]))).toEqual([]); // no change, no broadcast
-    expect(phoneControllerAvailable(host.players[0])).toBe(true);
+    expect(host.players[0].phoneControllerAvailable).toBe(true);
 
     const next = new HostAuthority({ selfId: "b" });
     next.restore(host.players, host.game);
-    expect(phoneControllerIdOf(next.players[0])).toBe(R1);
+    expect(next.players[0].phoneControllerId).toBe(R1);
 
     host.handle("a", unbind());
-    expect(phoneControllerIdOf(host.players[0])).toBeUndefined();
+    expect(host.players[0].phoneControllerId).toBeUndefined();
   });
 });
 
@@ -123,7 +110,7 @@ class FakeTransport implements Transport {
   close() {}
 }
 
-const env = (from: string, msg: Msg, to: Target = "host", remote?: boolean): Envelope => ({ from, to, msg, remote }); // `remote`: sent by a phone controller (wire.ts)
+const env = (from: string, msg: Msg, to: Target = "host", phoneController?: boolean): Envelope => ({ from, to, msg, phoneController });
 
 describe("Room with a phone controller", () => {
   it("as host: binds a slot, accepts the spinner's phone controller's twists and spins, and marks it Available", () => {
@@ -201,7 +188,7 @@ describe("RelayTransport roles", () => {
     expect(ws.url).not.toContain("role=");
     ws.readyState = 1;
     ws.onopen?.();
-    ws.onmessage?.({ data: JSON.stringify({ type: "peers", ids: ["h", "a"], remotes: [R1] }) });
+    ws.onmessage?.({ data: JSON.stringify({ type: "peers", ids: ["h", "a"], phoneControllers: [R1] }) });
     await done;
     expect(relay.isHost).toBe(true);
     expect(peers.at(-1)).toEqual(["h", "a", R1]);
@@ -209,7 +196,7 @@ describe("RelayTransport roles", () => {
 
     const phone = new RelayTransport("ROOM", R1, "key", "/api", { role: ROLE.phoneController });
     void phone.connect();
-    expect(FakeSocket.instances.at(-1)!.url).toContain("role=remote");
+    expect(FakeSocket.instances.at(-1)!.url).toContain("role=phone-controller");
     phone.close();
   });
 });
@@ -287,25 +274,46 @@ describe("phone controller links", () => {
     const { phoneControllerLink, parsePhoneControllerLink } = await import("../src/phone-controller/link");
     const key = "0123456789abcdef0123456789abcdef";
     const link = phoneControllerLink("d0123456789abcdef0123456789abc", "relay", key, "https://roulette.housetandem.com");
-    expect(link).toBe(`https://roulette.housetandem.com/remote?room=d0123456789abcdef0123456789abc&t=relay#k=${key}`);
+    expect(link).toBe(`https://roulette.housetandem.com/phone?room=d0123456789abcdef0123456789abc&t=relay#k=${key}`);
     expect(parsePhoneControllerLink(link)).toEqual({ room: "d0123456789abcdef0123456789abc", transport: "relay", key });
-    expect(parsePhoneControllerLink("https://x/remote?room=AB&t=peerjs#k=bad")).toEqual({ room: "AB", transport: "peerjs", key: null });
-    expect(parsePhoneControllerLink("https://x/remote")).toBeNull();
+    expect(parsePhoneControllerLink("https://x/phone?room=AB&t=peerjs#k=bad")).toEqual({ room: "AB", transport: "peerjs", key: null });
+    expect(parsePhoneControllerLink("https://x/phone")).toBeNull();
   });
 });
 
-/**
- * The old names that still travel and persist (src/net/wire.ts). Renaming any
- * of them cuts off open tabs, QR codes already scanned, and the deployed relay.
- */
 describe("wire names", () => {
-  it("keeps every old name on the wire and in storage", () => {
-    expect(ROLE).toEqual({ player: "player", phoneController: "remote" });
-    expect(bind(R1)).toEqual({ t: "pair", remoteId: R1 });
-    expect(unbind()).toEqual({ t: "unpair" });
-    expect(phoneControllerHelloMsg()).toEqual({ t: "remote-hello" });
-    expect(slot(R1, true)).toEqual({ remoteId: R1, remoteOnline: true });
-    expect(PHONE_CONTROLLER_PATH).toBe("/remote");
+  it("says phone controller on the wire", () => {
+    expect(ROLE).toEqual({ player: "player", phoneController: "phone-controller" });
+    expect(PHONE_CONTROLLER_PATH).toBe("/phone");
+  });
+
+  it("keeps the phone's sessionStorage key, which outlives a deploy", () => {
     expect(phoneControllerKeyStorageKey("ROOM")).toBe("roulette.remote.ROOM");
+  });
+
+  it("reads a missing role as a player and refuses one it doesn't know", () => {
+    expect(readRole(null)).toBe("player");
+    expect(readRole(undefined)).toBe("player");
+    expect(readRole("player")).toBe("player");
+    expect(readRole("phone-controller")).toBe("phone-controller");
+    expect(readRole("remote")).toBeNull(); // what a phone page loaded before the rename still says
+    expect(readRole("")).toBeNull();
+  });
+});
+
+describe("the phone controller page's old address", () => {
+  const moved = (href: string) => movedPhoneControllerPage(new URL(href));
+
+  it("is redirected to the new one with its query string", () => {
+    expect(FORMER_PHONE_CONTROLLER_PATH).toBe("/remote");
+    expect(moved("https://roulette.housetandem.com/remote?room=AB12&t=relay")).toBe("https://roulette.housetandem.com/phone?room=AB12&t=relay");
+    expect(moved("https://roulette.housetandem.com/remote?room=AB12&t=peerjs&debug")).toBe("https://roulette.housetandem.com/phone?room=AB12&t=peerjs&debug");
+    expect(moved("https://roulette.housetandem.com/remote")).toBe("https://roulette.housetandem.com/phone");
+    expect(moved("https://roulette.housetandem.com/remote/?room=AB12")).toBe("https://roulette.housetandem.com/phone?room=AB12");
+    expect(moved("https://roulette.housetandem.com/remote.html?room=AB12")).toBe("https://roulette.housetandem.com/phone?room=AB12");
+  });
+
+  it("is the only address redirected", () => {
+    for (const path of ["/", "/phone", "/remotes", "/remote/x", "/api/remote", "/practice"]) expect(moved("https://roulette.housetandem.com" + path)).toBeNull();
   });
 });

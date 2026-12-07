@@ -100,9 +100,9 @@ src/
   game/                   rules and payouts, pure game reducer, host authority
   wheel/spin.ts           spin plan, wheel friction, the deterministic ball path
   input/                  twist (gyro) + flick (accelerometer) detection, pointer fallback
-  net/                    protocol, transports (PeerJS, relay), room coordination; wire.ts keeps the old names that still travel
+  net/                    protocol, transports (PeerJS, relay), room coordination; wire.ts has the role and page names the Worker shares
   platform/               environment, identity/rooms, Discord SDK, motion detection
-  phone-controller/       the 📱 phone controller page (remote.html, served at /remote: the route keeps its name for links already shared)
+  phone-controller/       the 📱 phone controller page (phone.html, served at /phone; the Worker redirects the old /remote)
   practice/               Learn to spin (practice.html, served at /practice): lessons, demo, voice, soft/good/strong judging
   calibrate/              Calibrate (calibrate.html, served at /calibrate); the profile it saves is input/profile.ts
   render/scene.ts         Three.js wheel, ball and table

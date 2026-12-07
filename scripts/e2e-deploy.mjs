@@ -43,9 +43,9 @@ async function run(path, failLoads) {
   await ctx.close();
 }
 
-// Phone controller page (served at /remote, a wire name): one failed load, then it works.
+// Phone controller page (served at /phone): one failed load, then it works.
 {
-  const { page, ctx, loads } = await run("/remote?room=GUARD1&t=relay", 1);
+  const { page, ctx, loads } = await run("/phone?room=GUARD1&t=relay", 1);
   await page.waitForSelector("#r-message:not([hidden])", { timeout: 20_000 }); // no key in this link: "Scan the code"
   check(loads() === 2, "phone controller page recovered after 1 reload");
   await ctx.close();
