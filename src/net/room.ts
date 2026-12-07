@@ -2,6 +2,7 @@ import { HostAuthority } from "../game/host";
 import { createGame, type GameState } from "../game/roulette";
 import type { Spot } from "../game/rules";
 import type { Envelope, Msg, Player, Role, SpinInput, SpinPlan } from "./protocol";
+import { bindPlayerControllerSlotMsg, phoneControllerHelloMsg, phoneControllerIdOf, ROLE, sentByPhoneController, unbindPlayerControllerSlotMsg } from "./wire";
 import { MAX_WHEEL } from "../wheel/spin";
 import { Emitter, type Transport, type TransportStatus } from "./transport";
 
@@ -30,8 +31,9 @@ export type Self = { id: string; key: string; name: string; avatarUrl?: string; 
  * broadcasts its results; everyone (host included) renders from the same
  * "state" and "spun" messages.
  *
- * With role "remote" this is a spinner remote: it never joins as a player or
- * becomes host, and only twists and spins for the player it's paired with.
+ * With the phone-controller role this is a player's phone: it never joins as a
+ * player or becomes host, and only twists and spins for the player whose
+ * PlayerControllerSlot holds it.
  */
 export class Room {
   players: Player[] = [];
@@ -47,7 +49,7 @@ export class Room {
     private readonly transport: Transport,
     readonly self: Self,
     private readonly now: () => number = Date.now,
-    readonly role: Role = "player",
+    readonly role: Role = ROLE.player,
   ) {
     transport.on("message", (env) => this.onMessage(env));
     transport.on("host-change", (isHost) => this.onHostChange(isHost));
@@ -87,7 +89,7 @@ export class Room {
     if (this.authority) this.broadcast(this.authority.rematch());
   }
 
-  /** Launch the ball (the spinner, or their remote). */
+  /** Launch the ball (the spinner, or their phone controller). */
   spin(input: SpinInput) {
     if (this.authority) this.broadcast(this.authority.spin(this.self.id, input));
     else this.transport.send({ t: "spin", input }, "host");
@@ -106,20 +108,21 @@ export class Room {
     this.request({ t: "clear-bets" });
   }
 
-  /** Make `remoteId` our spinner remote (replacing any other). */
-  pair(remoteId: string) {
-    this.request({ t: "pair", remoteId });
+  /** Bind a phone controller to our player (replacing any other). The host creates the slot. */
+  bindPlayerControllerSlot(phoneControllerId: string) {
+    this.request(bindPlayerControllerSlotMsg(phoneControllerId));
   }
 
-  unpair() {
-    this.request({ t: "unpair" });
+  unbindPlayerControllerSlot() {
+    this.request(unbindPlayerControllerSlotMsg());
   }
 
-  /** The player whose turn it is to spin, or their paired remote. */
+  /** The player whose turn it is to spin, or the phone controller bound to them. */
   isSpinner(id: string) {
     const spinner = this.game.spinnerId;
     if (!spinner) return false;
-    return id === spinner || id === this.players.find((p) => p.id === spinner)?.remoteId;
+    const player = this.players.find((p) => p.id === spinner);
+    return id === spinner || id === (player && phoneControllerIdOf(player));
   }
 
   private request(msg: Msg) {
@@ -155,7 +158,7 @@ export class Room {
       return;
     }
     if (env.to === "host") {
-      if (this.authority) this.broadcast(this.authority.handle(env.from, msg, env.remote === true));
+      if (this.authority) this.broadcast(this.authority.handle(env.from, msg, sentByPhoneController(env)));
       return;
     }
     // Only the host broadcasts state and spins (transports enforce this too).
@@ -163,9 +166,9 @@ export class Room {
   }
 
   private onHostChange(isHost: boolean) {
-    if (this.role === "remote") {
-      // Transports never make a remote the host; just ask whoever is for the state.
-      this.transport.send({ t: "remote-hello" }, "host");
+    if (this.role === ROLE.phoneController) {
+      // Transports never make a phone controller the host; just ask whoever is for the state.
+      this.transport.send(phoneControllerHelloMsg(), "host");
       this.events.emit("role", false);
       return;
     }
@@ -192,11 +195,11 @@ export class Room {
     this.events.emit("role", isHost);
   }
 
-  /** Host only: who is connected right now (players and remotes). Absent players are dropped after the grace period. */
+  /** Host only: who is connected right now (players and phone controllers). Absent players are dropped after the grace period. */
   private onPeers(ids: string[]) {
     if (!this.authority) return;
     const present = new Set(ids);
-    this.broadcast(this.authority.remotesOnline(present));
+    this.broadcast(this.authority.updatePhoneControllerAvailability(present));
     const t = this.now();
     for (const p of this.authority.players) {
       if (p.id === this.self.id || present.has(p.id)) this.missingSince.delete(p.id);

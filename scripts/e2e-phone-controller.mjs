@@ -1,11 +1,15 @@
-// End-to-end test for the spinner remote (SPINNER-REMOTE.md).
-// Usage: node scripts/e2e-remote.mjs [baseUrl] [relay|peerjs]
+// End-to-end test for phone as controller (PHONE-CONTROLLER.md).
+// Usage: node scripts/e2e-phone-controller.mjs [baseUrl] [relay|peerjs]
 // Expects `npm run preview` (wrangler dev) to be serving baseUrl.
 //
-// 1. A remote opened before anyone is at the table must not become host.
-// 2. Bob (desktop, no motion) pairs a phone; the phone spins for him with
+// 1. A phone controller opened before anyone is at the table must not become host.
+// 2. Bob (desktop, no motion) connects a phone; the phone spins for him with
 //    synthetic DeviceMotion twists and flicks, while Alice uses Quick spin.
-// 3. "New link" on the table makes the old phone link stop working.
+// 3. The host leaves; Bob takes over and his phone keeps working.
+// 4. "New link" on the table makes the old phone link stop working.
+//
+// "/remote" in the links and `remoteOnline` in the state are wire names that
+// must not change; see src/net/wire.ts.
 import { chromium } from "playwright-core";
 import { randomBytes } from "node:crypto";
 import { mkdirSync } from "node:fs";
@@ -110,32 +114,33 @@ const selfId = (page) => page.evaluate(() => window.roulette.self.id);
 const game = (page) => page.evaluate(() => window.roulette.room.game);
 
 try {
-  // ---- 1. A remote that shows up first never becomes host ----
+  // ---- 1. A phone controller that shows up first never becomes host ----
   const early = await phone(`${base}/remote?room=${room}&t=${transport}&debug#k=${randomBytes(16).toString("hex")}`, "early-phone");
   await early.waitForTimeout(1500);
   const alice = await table("Alice");
   await alice.waitForFunction(() => window.roulette.room.isHost, null, { timeout: 30_000, ...poll });
   await early.waitForSelector("#r-message:not([hidden])", { timeout: 15_000 });
-  console.log("unpaired remote first: table is host, remote says:", await early.textContent("#r-msg-title"));
+  console.log("unbound phone controller first: table is host, phone says:", await early.textContent("#r-msg-title"));
   await early.context().close();
 
-  // ---- 2. Bob (not the host) pairs a phone from the lobby and plays with it ----
+  // ---- 2. Bob (not the host) connects a phone from the lobby and plays with it ----
   const bob = await table("Bob");
   await alice.waitForFunction(() => window.roulette.room.players.length === 2, null, { timeout: 30_000, ...poll });
   await bob.click("#lobby-phone");
-  await bob.waitForSelector("#pair:not([hidden]) #pair-qr svg", { timeout: 5_000 });
-  const link = (await bob.textContent("#pair-link")).trim();
+  await bob.waitForSelector("#phone-sheet:not([hidden]) #phone-sheet-qr svg", { timeout: 5_000 });
+  const link = (await bob.textContent("#phone-sheet-link")).trim();
   if (!link.includes("/remote?") || !link.includes("#k=")) fail(`bad link ${link}`);
-  await bob.screenshot({ path: `${outDir}/remote-${transport}-pair.png` });
+  await bob.screenshot({ path: `${outDir}/phone-controller-${transport}-sheet.png` });
 
-  const remote = await phone(link, "phone");
+  const bobPhone = await phone(link, "phone");
   const bobId = await selfId(bob);
-  const remoteOnline = (page, want) =>
+  /** Wait until Bob's phone controller is Available (or not), as this page sees it. */
+  const phoneAvailable = (page, want) =>
     page.waitForFunction(([id, w]) => window.roulette.room.players.find((p) => p.id === id)?.remoteOnline === w, [bobId, want], { timeout: 30_000, ...poll });
-  await remoteOnline(bob, true);
-  await remoteOnline(alice, true); // everyone sees the 📱 badge
-  await bob.waitForSelector("#pair", { state: "hidden", timeout: 5_000 });
-  if (remote.url().includes("#")) fail("remote kept the key in the address bar");
+  await phoneAvailable(bob, true);
+  await phoneAvailable(alice, true); // everyone sees the 📱 badge
+  await bob.waitForSelector("#phone-sheet", { state: "hidden", timeout: 5_000 });
+  if (bobPhone.url().includes("#")) fail("phone controller page kept the key in the address bar");
 
   await alice.selectOption("#rounds", "20");
   await alice.click("#start");
@@ -150,10 +155,10 @@ try {
       const bobTurn = g.spinnerId === bobId;
       if (bobTurn) {
         await bob.waitForFunction(() => document.querySelector("#zone .zone-title")?.textContent === "SPIN WITH YOUR PHONE", null, { timeout: 15_000, ...poll });
-        if (!(await bob.isHidden("#use-phone"))) fail("table still offers to pair while the phone is online");
-        if (phoneSpins === 0) await bob.screenshot({ path: `${outDir}/remote-${transport}-table-turn.png` });
-        if (!(await twistAndFlick(remote))) fail("the flick didn't launch the ball");
-        await remote.waitForFunction(() => document.querySelector("#zone .zone-title")?.textContent === "No more bets", null, { timeout: 5_000, ...poll });
+        if (!(await bob.isHidden("#use-phone"))) fail("table still offers phone as controller while the phone controller is Available");
+        if (phoneSpins === 0) await bob.screenshot({ path: `${outDir}/phone-controller-${transport}-table-turn.png` });
+        if (!(await twistAndFlick(bobPhone))) fail("the flick didn't launch the ball");
+        await bobPhone.waitForFunction(() => document.querySelector("#zone .zone-title")?.textContent === "No more bets", null, { timeout: 5_000, ...poll });
       } else {
         const spinner = tables.find((t) => t.id === g.spinnerId);
         await spinner.page.waitForSelector("#quick-spin:not([hidden])", { timeout: 15_000 });
@@ -165,10 +170,10 @@ try {
       if (bobTurn) {
         const last = (await game(bob)).history[0];
         if (last.spinner !== bobId) fail("phone spin was credited to someone else");
-        await remote.waitForSelector("#r-callout.show", { timeout: 6_000 });
-        const callout = await remote.textContent("#r-callout .callout-main");
+        await bobPhone.waitForSelector("#r-callout.show", { timeout: 6_000 });
+        const callout = await bobPhone.textContent("#r-callout .callout-main");
         console.log(`phone spin ${++phoneSpins}: ${last.pocket} -> phone shows "${callout}"`);
-        if (phoneSpins === 1) await remote.screenshot({ path: `${outDir}/remote-${transport}-phone.png` });
+        if (phoneSpins === 1) await bobPhone.screenshot({ path: `${outDir}/phone-controller-${transport}-phone.png` });
       }
     }
     if (phoneSpins < target) fail(`only ${phoneSpins} phone spins`);
@@ -184,22 +189,22 @@ try {
   // ---- 3. The host leaves; Bob takes over and his phone keeps working ----
   await alice.context().close();
   await bob.waitForFunction(() => window.roulette.room.isHost && window.roulette.room.players.length === 1, null, { timeout: 60_000, ...poll });
-  await remoteOnline(bob, true);
-  console.log("host left: Bob is host, phone still paired");
+  await phoneAvailable(bob, true);
+  console.log("host left: Bob is host, phone controller still bound");
   await play([{ id: bobId, page: bob }], 3);
 
   // ---- 4. New link revokes the old one ----
-  await bob.click("#remote-btn");
-  await bob.click("#pair-new");
-  await remote.waitForSelector("#r-message:not([hidden])", { timeout: 10_000 });
-  console.log("after New link, old phone says:", await remote.textContent("#r-msg-title"));
-  await remoteOnline(bob, false);
+  await bob.click("#phone-controller-btn");
+  await bob.click("#phone-sheet-new");
+  await bobPhone.waitForSelector("#r-message:not([hidden])", { timeout: 10_000 });
+  console.log("after New link, old phone says:", await bobPhone.textContent("#r-msg-title"));
+  await phoneAvailable(bob, false);
 
   console.log("errors:", errors.length ? errors : "none");
   await browser.close();
   process.exit(errors.length ? 1 : 0);
 } catch (e) {
-  console.log("FAILED:", e.message.split("\n")[0], "at line", (e.stack.match(/e2e-remote\.mjs:(\d+)/) ?? [])[1]);
+  console.log("FAILED:", e.message.split("\n")[0], "at line", (e.stack.match(/e2e-phone-controller\.mjs:(\d+)/) ?? [])[1]);
   console.log("errors:", errors);
   await browser.close();
   process.exit(2);

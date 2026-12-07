@@ -1,6 +1,7 @@
 import { net, staked, type GameState, type SpinRecord } from "./game/roulette";
 import { CHIP_VALUES, OUTSIDE_SPOTS, pocketColor, ROUND_OPTIONS, DEFAULT_ROUNDS, spotLabel, type Spot } from "./game/rules";
 import type { Player } from "./net/protocol";
+import { phoneControllerAvailable, phoneControllerIdOf } from "./net/wire";
 import type { TransportStatus } from "./net/transport";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -33,23 +34,25 @@ export type UIHandlers = {
   bet: (spot: Spot, amount: number) => void;
   undoBet: () => void;
   clearBets: () => void;
-  /** Open the spinner-remote sheet (📱). */
-  openRemote: () => void;
-  remoteNewLink: () => void;
-  remoteUnpair: () => void;
+  /** Open the phone-as-controller sheet (📱). */
+  openPhoneSheet: () => void;
+  newPhoneControllerLink: () => void;
+  disconnectPhone: () => void;
 };
 
-/** The pairing sheet's contents. See SPINNER-REMOTE.md. */
-export type PairView = {
+/** The phone-as-controller sheet's contents. See PHONE-CONTROLLER.md. */
+export type PhoneSheetView = {
   link: string;
   qrSvg: string;
   why: string;
-  paired: boolean;
-  online: boolean;
+  /** The host has bound our PlayerControllerSlot to this link's phone controller. */
+  slotBound: boolean;
+  /** That phone controller is Available (connected to the table). */
+  available: boolean;
 };
 
-/** How the spin zone looks on your turn when your phone is the spinner. */
-export type RemoteZone = { online: boolean; why: string };
+/** How the spin zone looks on your turn when your phone controller does the spinning. */
+export type PhoneControllerZone = { available: boolean; why: string };
 
 export type ZoneState = "twist" | "flick" | "spinning" | "settling" | "waiting" | "hidden";
 
@@ -128,14 +131,14 @@ export class UI {
       }
       setTimeout(() => (btn.textContent = "Copy invite"), 1600);
     });
-    $("remote-btn").addEventListener("click", () => handlers.openRemote());
-    $("use-phone").addEventListener("click", () => handlers.openRemote());
-    $("lobby-phone").addEventListener("click", () => handlers.openRemote());
-    $("pair-new").addEventListener("click", () => handlers.remoteNewLink());
-    $("pair-unpair").addEventListener("click", () => handlers.remoteUnpair());
-    $("pair-close").addEventListener("click", () => this.hidePair());
-    $("pair").addEventListener("click", (e) => e.target === $("pair") && this.hidePair());
-    $("pair-copy").addEventListener("click", () => this.copyPairLink());
+    $("phone-controller-btn").addEventListener("click", () => handlers.openPhoneSheet());
+    $("use-phone").addEventListener("click", () => handlers.openPhoneSheet());
+    $("lobby-phone").addEventListener("click", () => handlers.openPhoneSheet());
+    $("phone-sheet-new").addEventListener("click", () => handlers.newPhoneControllerLink());
+    $("phone-sheet-disconnect").addEventListener("click", () => handlers.disconnectPhone());
+    $("phone-sheet-close").addEventListener("click", () => this.hidePhoneSheet());
+    $("phone-sheet").addEventListener("click", (e) => e.target === $("phone-sheet") && this.hidePhoneSheet());
+    $("phone-sheet-copy").addEventListener("click", () => this.copyPhoneControllerLink());
     $("undo-bet").addEventListener("click", () => handlers.undoBet());
     $("clear-bets").addEventListener("click", () => handlers.clearBets());
     this.buildBoard();
@@ -236,9 +239,10 @@ export class UI {
           const li = el("li", { className: "player" + (p.id === game.spinnerId && playing ? " spinner" : "") });
           li.style.setProperty("--pc", p.color);
           li.append(avatar(p), el("span", { className: "name", text: p.id === selfId ? `${p.name} (you)` : p.name }));
-          if (p.remoteId) {
-            const badge = el("span", { className: "remote-badge" + (p.remoteOnline ? " online" : ""), text: "📱" });
-            badge.title = p.remoteOnline ? "Spinning with their phone" : "Phone remote offline";
+          if (phoneControllerIdOf(p)) {
+            const available = phoneControllerAvailable(p);
+            const badge = el("span", { className: "phone-controller-badge" + (available ? " available" : ""), text: "📱" });
+            badge.title = available ? "Phone controller connected" : "Phone controller not connected";
             li.append(badge);
           }
           if (game.phase !== "lobby") {
@@ -325,23 +329,23 @@ export class UI {
   }
 
   /** The spin zone: yours to twist and flick, or showing whose spin it is. */
-  setZone(state: ZoneState, opts: { color?: string; motion?: boolean; spinnerName?: string; remote?: RemoteZone } = {}) {
+  setZone(state: ZoneState, opts: { color?: string; motion?: boolean; spinnerName?: string; phoneController?: PhoneControllerZone } = {}) {
     const zone = this.zone;
     const mine = state === "twist" || state === "flick";
-    const remote = mine ? opts.remote : undefined;
+    const phoneController = mine ? opts.phoneController : undefined;
     zone.hidden = state === "hidden";
     zone.classList.toggle("mine", mine);
-    zone.classList.toggle("flick", state === "flick" && !remote);
-    zone.classList.toggle("remote", !!remote);
+    zone.classList.toggle("flick", state === "flick" && !phoneController);
+    zone.classList.toggle("phone-controller", !!phoneController);
     zone.classList.toggle("waiting", !mine);
-    $("use-phone").hidden = !remote || remote.online;
+    $("use-phone").hidden = !phoneController || phoneController.available;
     if (opts.color) zone.style.setProperty("--pc", opts.color);
     const title = zone.querySelector(".zone-title")!;
     const sub = zone.querySelector(".zone-sub")!;
-    if (remote) {
-      title.textContent = remote.online ? "SPIN WITH YOUR PHONE" : "YOUR SPIN";
-      sub.textContent = remote.online ? "Twist it to spin the wheel, then flick it to launch the ball" : remote.why;
-      zone.setAttribute("aria-label", remote.online ? "Spin with your phone" : "Your spin");
+    if (phoneController) {
+      title.textContent = phoneController.available ? "SPIN WITH YOUR PHONE" : "YOUR SPIN";
+      sub.textContent = phoneController.available ? "Twist it to spin the wheel, then flick it to launch the ball" : phoneController.why;
+      zone.setAttribute("aria-label", phoneController.available ? "Spin with your phone" : "Your spin");
     } else if (state === "twist") {
       title.textContent = "HOLD & TWIST";
       sub.textContent = opts.motion ? "Hold here and twist your phone like a dial to spin the wheel" : "Hold here and drag sideways to spin the wheel";
@@ -371,43 +375,43 @@ export class UI {
     $("enable-motion").hidden = !show;
   }
 
-  showRemoteButton(show: boolean) {
-    $("remote-btn").hidden = !show;
+  showPhoneControllerButton(show: boolean) {
+    $("phone-controller-btn").hidden = !show;
   }
 
-  /** Offer pairing up front in the lobby where there's no motion. */
+  /** Offer phone as controller up front in the lobby where there's no motion. */
   showLobbyPhone(show: boolean) {
     $("lobby-phone").hidden = !show;
   }
 
-  get pairOpen() {
-    return !$("pair").hidden;
+  get phoneSheetOpen() {
+    return !$("phone-sheet").hidden;
   }
 
-  showPair(v: PairView) {
-    $("pair-why").textContent = v.why;
+  showPhoneSheet(v: PhoneSheetView) {
+    $("phone-sheet-why").textContent = v.why;
     // uqr renders a plain <svg> of rects from our own link; nothing user-supplied.
-    $("pair-qr").innerHTML = v.qrSvg;
-    $("pair-link").textContent = v.link;
-    $("pair-unpair").hidden = !v.paired;
-    const status = $("pair-status");
-    status.textContent = v.online ? "✅ Phone connected. Spin with it on your turn!" : "Waiting for your phone… Scan the code with its camera.";
-    status.classList.toggle("ok", v.online);
-    $("pair").hidden = false;
+    $("phone-sheet-qr").innerHTML = v.qrSvg;
+    $("phone-sheet-link").textContent = v.link;
+    $("phone-sheet-disconnect").hidden = !v.slotBound;
+    const status = $("phone-sheet-status");
+    status.textContent = v.available ? "✅ Phone controller connected. Spin with it on your turn!" : "Waiting for your phone… Scan the code with its camera.";
+    status.classList.toggle("ok", v.available);
+    $("phone-sheet").hidden = false;
   }
 
-  openPair() {
-    $("pair").hidden = false;
+  openPhoneSheet() {
+    $("phone-sheet").hidden = false;
   }
 
-  hidePair() {
-    $("pair").hidden = true;
+  hidePhoneSheet() {
+    $("phone-sheet").hidden = true;
   }
 
   /** The clipboard is blocked in the Discord iframe; fall back to selecting the link for a manual copy. */
-  private async copyPairLink() {
-    const link = $("pair-link");
-    const btn = $("pair-copy");
+  private async copyPhoneControllerLink() {
+    const link = $("phone-sheet-link");
+    const btn = $("phone-sheet-copy");
     try {
       await navigator.clipboard.writeText(link.textContent ?? "");
       btn.textContent = "Copied!";
@@ -473,7 +477,7 @@ export class UI {
   }
 }
 
-/** The result callout for a spin, from `selfId`'s point of view. Shared with the phone remote. */
+/** The result callout for a spin, from `selfId`'s point of view. Shared with the phone controller page. */
 export function spinCallout(record: SpinRecord, players: Player[], selfId: string): { main: string; sub: string; tone: "hit" | "miss" | "none" } {
   const main = pocketLabel(record.pocket);
   const mine = record.results[selfId];

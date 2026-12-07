@@ -1,7 +1,9 @@
 import { DurableObject } from "cloudflare:workers";
 import { verifyPlayerKey } from "../../src/net/identityKey";
 import { CLIENT_BROADCASTS, THROTTLED } from "../../src/net/protocol";
-import { splitPeers, type Attachment } from "./peers";
+import { splitPeers } from "./peers";
+import { envelopeFrame, peersFrame, roleFromRelayUrl, type Attachment } from "./wire";
+import { ROLE } from "../../src/net/wire";
 import { DISCORD_ROOM_RE, discordRoom, roomTicket, verifyRoomTicket } from "./roomTicket";
 import { RANGED_RE, withRanges } from "./ranges";
 
@@ -18,7 +20,7 @@ export interface Env {
 const ROOM_RE = /^[A-Za-z0-9_-]{1,64}$/;
 const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 const MAX_MESSAGE_BYTES = 64 * 1024;
-/** Players plus their spinner remotes. */
+/** Players plus their phone controllers. */
 const MAX_SOCKETS_PER_ROOM = 48;
 /** Clients ping every 5s; a socket silent for this long is treated as dead (half-open TCP). */
 const STALE_MS = 16_000;
@@ -50,9 +52,9 @@ export default {
       if (!ROOM_RE.test(room) || !ID_RE.test(id)) return json({ error: "bad room or id" }, 400);
       // The id must be derived from the caller's secret key, so nobody can join as (or kick) someone else.
       if (!(await verifyPlayerKey(id, url.searchParams.get("key")))) return json({ error: "bad key" }, 403);
-      // Players in a Discord room need the ticket from /api/token. Remotes don't: the host ignores any remote nobody paired.
-      const role = url.searchParams.get("role") === "remote" ? "remote" : "player";
-      if (role === "player" && DISCORD_ROOM_RE.test(room)) {
+      // Players in a Discord room need the ticket from /api/token. Phone controllers don't: the host ignores any that no player's slot holds.
+      const role = roleFromRelayUrl(url);
+      if (role === ROLE.player && DISCORD_ROOM_RE.test(room)) {
         const ok = !!env.DISCORD_CLIENT_SECRET && (await verifyRoomTicket(env.DISCORD_CLIENT_SECRET, room, id, url.searchParams.get("ticket")));
         if (!ok) return json({ error: "bad ticket" }, 403);
       }
@@ -134,8 +136,8 @@ async function iceServers(req: Request, env: Env): Promise<Response> {
 
 /**
  * One instance per room. Relays envelopes between sockets and tells everyone
- * the connection order; the earliest player connection is the host. Spinner
- * remotes are relayed like players but are never host. Uses the
+ * the connection order; the earliest player connection is the host. Phone
+ * controllers are relayed like players but are never host. Uses the
  * hibernation API so idle rooms cost nothing.
  */
 export class RelayRoom extends DurableObject<Env> {
@@ -147,7 +149,7 @@ export class RelayRoom extends DurableObject<Env> {
   async fetch(req: Request): Promise<Response> {
     const url = new URL(req.url);
     const id = url.searchParams.get("id")!;
-    const role = url.searchParams.get("role") === "remote" ? "remote" : "player";
+    const role = roleFromRelayUrl(url);
     // A reconnecting player replaces their old socket.
     for (const ws of this.ctx.getWebSockets(id)) ws.close(4000, "replaced");
     if (this.sockets().length >= MAX_SOCKETS_PER_ROOM) return json({ error: "room full" }, 429);
@@ -181,7 +183,7 @@ export class RelayRoom extends DurableObject<Env> {
     const ordered = this.sockets();
     const host = splitPeers(ordered).players[0];
     if (!host) return;
-    const out = JSON.stringify({ type: "env", env: { from: sender.id, to, msg, ...(sender.role === "remote" ? { remote: true } : {}) } });
+    const out = envelopeFrame(sender, to, msg);
 
     if (to === "host") {
       if (host.ws !== ws) host.ws.send(out);
@@ -231,11 +233,14 @@ export class RelayRoom extends DurableObject<Env> {
       .sort((a, b) => a.att.joinedAt - b.att.joinedAt || a.att.id.localeCompare(b.att.id));
   }
 
-  /** `ids`: players in connection order, so ids[0] is host. `remotes`: spinner remotes. */
+  /** Tell everyone who is connected: players in connection order (the first is host), and phone controllers apart. */
   private broadcastPeers(exclude?: WebSocket) {
     const sockets = this.sockets(exclude);
-    const { players, remotes } = splitPeers(sockets);
-    const out = JSON.stringify({ type: "peers", ids: players.map((s) => s.att.id), remotes: remotes.map((s) => s.att.id) });
+    const { players, phoneControllers } = splitPeers(sockets);
+    const out = peersFrame(
+      players.map((s) => s.att.id),
+      phoneControllers.map((s) => s.att.id),
+    );
     for (const s of sockets) s.ws.send(out);
   }
 }

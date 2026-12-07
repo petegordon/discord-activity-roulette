@@ -2,7 +2,7 @@
 
 A multiplayer **European roulette** game with a 3D wheel. It runs **as a Discord Activity** and **as a standalone web app** at **https://roulette.housetandem.com**. Everyone bets at the same time on one shared table. The spinner **twists their phone to spin the wheel, then flicks it to launch the ball**. Every player sees the same ball land in the same pocket.
 
-It's a sibling of [discord-activity-dice](https://github.com/petegordon/discord-activity-dice) (dice.housetandem.com) and reuses its networking, Discord, Worker and phone-remote infrastructure. Its [PLAN.md](https://github.com/petegordon/discord-activity-dice/blob/main/PLAN.md) documents those parts in depth. This file covers what's different.
+It's a sibling of [discord-activity-dice](https://github.com/petegordon/discord-activity-dice) (dice.housetandem.com) and reuses its networking, Discord, Worker and phone-controller infrastructure. Its [PLAN.md](https://github.com/petegordon/discord-activity-dice/blob/main/PLAN.md) documents those parts in depth. This file covers what's different.
 
 **Stack:** Three.js (rendering) · DeviceMotion API (twist & flick) · PeerJS / WebRTC (peer-to-peer sync) · Cloudflare Workers with static assets + a Durable Object (hosting, Discord OAuth token exchange, WebSocket relay) · Vite + TypeScript
 
@@ -38,12 +38,12 @@ It's a sibling of [discord-activity-dice](https://github.com/petegordon/discord-
 ### 2.1 Input (`src/input/controller.ts`, `src/input/motion.ts`)
 1. **Twist.** While holding the zone, the gyroscope's rotation about the axis out of the screen (`rotationRate.alpha`) drives the wheel like a **ratchet**. Twisting faster than the wheel turns speeds it up. Twisting back to wind up again is ignored while the wheel moves, so repeated twists build speed. Otherwise the wheel coasts with friction. The wheel's speed is broadcast as `twist` (~15 Hz), so everyone sees it spin up live.
 2. **Flick.** When you've twisted the wheel this turn **and** it turns at least 1 rad/s, the zone says **NOW FLICK!** (with a buzz). Any sharp jerk of the phone, in any direction, of about 1.3 g or more launches the ball (`FlickDetector`). Its strength sets how long the ball runs. Unlike the dice throw, it needs no stillness afterwards and no particular direction. Jerks while twisting hard (or within 120 ms of it) are ignored. Flicking too early shows a hint and keeps your hold.
-3. **Without motion** (fallback where motion permission is pending or denied): drag sideways on the zone to spin the wheel, then flick upward. Desktops and Discord use the phone remote (§4) or **Quick spin**.
+3. **Without motion** (fallback where motion permission is pending or denied): drag sideways on the zone to spin the wheel, then flick upward. Desktops and Discord use a phone as controller (§4) or **Quick spin**.
 
 ### 2.1a Cues you can hear, and Learn to spin (`/practice`)
-While twisting, the spinner usually can't see the screen, and iPhones can't vibrate from a web page. So the spin is built to be followed **by ear**. The wheel ticks faster as it speeds up. A rising two-note **chime** (`WheelAudio.ready`) means "flick now", and a **whoosh** confirms the launch. The game page and the phone remote play the same sounds.
+While twisting, the spinner usually can't see the screen, and iPhones can't vibrate from a web page. So the spin is built to be followed **by ear**. The wheel ticks faster as it speeds up. A rising two-note **chime** (`WheelAudio.ready`) means "flick now", and a **whoosh** confirms the launch. The game page and the phone controller page play the same sounds.
 
-**Learn to spin** (`practice.html`, `src/practice/`) is a local practice wheel with no room and no network. It's linked from the lobby and the remote's start card, and is hidden inside Discord, where motion is blocked. It has four lessons:
+**Learn to spin** (`practice.html`, `src/practice/`) is a local practice wheel with no room and no network. It's linked from the lobby and the phone controller page's start card, and is hidden inside Discord, where motion is blocked. It has four lessons:
 1. **Hold**: keep a thumb on the pad.
 2. **Twist**: until the chime.
 3. **Flick**: launches a real spin on the 3D wheel.
@@ -52,7 +52,7 @@ While twisting, the spinner usually can't see the screen, and iPhones can't vibr
 Each lesson loops a CSS demo animation (`src/practice/demo.ts`). It shows Pete's grip: thumb on the pad, phone turned screen-down over the wheel, twisted flat like the wheel itself, then the arm thrown right and the wrist snapped. The lesson plays the matching sounds and gives spoken coaching (`speechSynthesis`, toggle 🗣️). **Every twist stroke and every flick is judged soft, good or strong.** The judgement arrives three ways: a tone, a spoken word, and a badge on the pad. A flick under the launch threshold is "too soft". If the twist isn't working, `twistTip` (`src/practice/coach.ts`) reads raw rotation and acceleration and says why: tipping the phone instead of dialling it, shaking it, or twisting too gently. `scripts/e2e-practice.mjs` walks every lesson with synthetic motion.
 
 ### 2.1b Calibrate (`/calibrate`) and the motion profile (`src/input/profile.ts`)
-The player shows the page **6 twists** and **5 flicks**, each judged soft, good or strong against the defaults. The page then fits a `MotionProfile` and saves it on the phone (`localStorage` `roulette.motionProfile`). The game, the phone remote and the practice page all load it through `SpinController.profile`. Without calibration, `DEFAULT_PROFILE` holds the tuned defaults.
+The player shows the page **6 twists** and **5 flicks**, each judged soft, good or strong against the defaults. The page then fits a `MotionProfile` and saves it on the phone (`localStorage` `roulette.motionProfile`). The game, the phone controller and the practice page all load it through `SpinController.profile`. Without calibration, `DEFAULT_PROFILE` holds the tuned defaults.
 - **Twist axis.** The principal axis of the rotation-rate vectors, so any grip works. The default is the screen normal.
 - **Twist gain.** Set so the player's median twist drives the wheel to about 3.2 rad/s. That median becomes "good": soft below 0.7×, strong from 1.35×.
 - **Flick.** The launch threshold is 0.55× the median flick, clamped to 8–22 m/s². It is raised above 1.15× the jolts their own twisting makes, where their flicks allow it. "Good" is the median, and full strength is 1.35× the median.
@@ -75,9 +75,9 @@ The wheel is procedural Three.js. The stator (bowl, ball track, brass deflectors
 
 Unchanged from the dice game except for renames: `shake` → `twist` (the only message a non-host may broadcast, rate-limited by both transports), `throw` → `spin`, `roll` → `spun`, plus `bet` and `clear-bets` to the host. The host-authoritative star, host migration, the PeerJS and relay transports, Discord room tickets, and stale-host eviction are the same code.
 
-## 4. Spinner remote
+## 4. Phone as controller
 
-Discord doesn't let Activities read motion sensors, so any phone can spin for a seat at the table. See [SPINNER-REMOTE.md](SPINNER-REMOTE.md).
+Discord doesn't let Activities read motion sensors, so any phone can be a player's controller and spin for them. See [PHONE-CONTROLLER.md](PHONE-CONTROLLER.md).
 
 ## 5. Configuration
 
@@ -86,7 +86,7 @@ Discord doesn't let Activities read motion sensors, so any phone can spin for a 
 | `VITE_DISCORD_CLIENT_ID` | `.env.production` | **Empty until the Discord app is created** |
 | `DISCORD_CLIENT_ID` | `wrangler.jsonc` vars | Same |
 | `DISCORD_CLIENT_SECRET` | `wrangler secret put` | From the Developer Portal |
-| `VITE_PUBLIC_ORIGIN` | `.env.production` | `https://roulette.housetandem.com` (where phones open the remote from inside Discord) |
+| `VITE_PUBLIC_ORIGIN` | `.env.production` | `https://roulette.housetandem.com` (where phones open the phone controller page from inside Discord) |
 
 ## 6. Build status (2026-10-15)
 
@@ -94,7 +94,7 @@ Discord doesn't let Activities read motion sensors, so any phone can spin for a 
 |---|---|
 | Rules, reducer, payouts, host | ✅ Unit-tested (`npm test`) |
 | Ball path lands in the host's pocket for any wheel angle/direction/speed/seed | ✅ Unit-tested |
-| Twist ratchet, flick launch, phone remote | ✅ e2e with synthetic DeviceMotion (`scripts/e2e-remote.mjs`), relay and PeerJS |
+| Twist ratchet, flick launch, phone controller | ✅ e2e with synthetic DeviceMotion (`scripts/e2e-phone-controller.mjs`), relay and PeerJS |
 | Multiplayer betting & spins, chips conserved, all players agree | ✅ e2e (`scripts/e2e.mjs`), relay and PeerJS |
 | Learn to spin (`/practice`) | ✅ e2e with synthetic DeviceMotion (`scripts/e2e-practice.mjs`); coaching tips unit-tested |
 | Calibrate (`/calibrate`) | ✅ e2e with synthetic screen-down motion (`scripts/e2e-calibrate.mjs`); profile fitting, grading, strokes, axis unit-tested |

@@ -1,4 +1,4 @@
-/** "Back to the table" returns to wherever we came from, keeping that page's room (and a remote's key). */
+/** "Back to the table" returns to wherever we came from, keeping that page's room (and a phone controller's key). */
 export function backLinks() {
   for (const a of document.querySelectorAll<HTMLAnchorElement>('a[href="/"]')) {
     a.addEventListener("click", (e) => {

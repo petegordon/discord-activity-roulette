@@ -1,6 +1,6 @@
 /**
  * How one player twists and flicks, learned on the calibrate page
- * (calibrate.html) and kept on their phone. The game, the phone remote and
+ * (calibrate.html) and kept on their phone. The game, the phone controller and
  * the practice page all read it, so a calibrated phone spins the way its
  * owner moves. Without calibration, DEFAULT_PROFILE is the tuned default.
  */

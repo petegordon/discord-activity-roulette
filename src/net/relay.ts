@@ -1,4 +1,5 @@
 import { isEnvelope, type Msg, type Role, type Target } from "./protocol";
+import { phoneControllerIdsIn, RELAY_ROLE_PARAM, ROLE, type RelayPeersPhoneControllersField } from "./wire";
 import { Emitter, type Transport, type TransportEvents } from "./transport";
 
 /** Also how the relay spots a dead host: see STALE_MS in the Worker. */
@@ -6,7 +7,7 @@ const PING_MS = 5_000;
 const MAX_BACKOFF_MS = 8_000;
 
 export type RelayOptions = {
-  /** Remotes are never host and aren't players; see SPINNER-REMOTE.md. */
+  /** Phone controllers are never host and aren't players; see PHONE-CONTROLLER.md. */
   role?: Role;
   /** Required for players in Discord rooms (worker/src/roomTicket.ts). */
   ticket?: string;
@@ -51,7 +52,7 @@ export class RelayTransport implements Transport {
     base.protocol = base.protocol === "https:" ? "wss:" : "ws:";
     base.searchParams.set("id", this.selfId);
     base.searchParams.set("key", this.key);
-    if (this.options.role === "remote") base.searchParams.set("role", "remote");
+    if (this.options.role === ROLE.phoneController) base.searchParams.set(RELAY_ROLE_PARAM, ROLE.phoneController);
     if (this.options.ticket) base.searchParams.set("ticket", this.options.ticket);
     return base.toString();
   }
@@ -77,10 +78,10 @@ export class RelayTransport implements Transport {
       } catch {
         return;
       }
-      const d = data as { type?: string; ids?: unknown; remotes?: unknown; env?: unknown };
+      const d = data as { type?: string; ids?: unknown; env?: unknown } & RelayPeersPhoneControllersField;
       if (d.type === "peers" && Array.isArray(d.ids)) {
         const strings = (xs: unknown) => (Array.isArray(xs) ? xs.filter((x): x is string => typeof x === "string") : []);
-        this.onPeers(strings(d.ids), strings(d.remotes));
+        this.onPeers(strings(d.ids), strings(phoneControllerIdsIn(d)));
         if (!this.connectedOnce) {
           this.connectedOnce = true;
           resolve?.();
@@ -105,8 +106,8 @@ export class RelayTransport implements Transport {
     };
   }
 
-  /** `ids` are players in connection order (the first is host); `remotes` are spinner remotes. */
-  private onPeers(ids: string[], remotes: string[]) {
+  /** `ids` are players in connection order (the first is host); phone controllers are listed apart and are never host. */
+  private onPeers(ids: string[], phoneControllerIds: string[]) {
     const hostId = ids[0] ?? null;
     const isHost = hostId === this.selfId;
     // After a reconnect the host may well be unchanged, but it may have dropped
@@ -116,7 +117,7 @@ export class RelayTransport implements Transport {
     this.hostId = hostId;
     this.isHost = isHost;
     if (changed) this.events.emit("host-change", isHost);
-    if (isHost) this.events.emit("peers", [...ids, ...remotes]);
+    if (isHost) this.events.emit("peers", [...ids, ...phoneControllerIds]);
   }
 
   send(msg: Msg, to: Target) {

@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#0f1a14" />
     <meta name="robots" content="noindex" />
-    <title>Spinner · Roulette</title>
+    <title>Phone controller · Roulette</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <script src="/boot-guard.js"></script>
   </head>
   <body>
-    <div id="app" class="remote">
+    <div id="app" class="phone-controller-page">
       <header class="r-top">
         <div id="r-me" class="r-me"></div>
         <div class="r-top-right">
@@ -23,7 +23,7 @@
         <div id="r-banner" class="r-banner"></div>
         <div id="zone" class="r-pad waiting" role="button" tabindex="0" aria-label="Hold and twist to spin the wheel">
           <div id="r-dial" class="r-dial" aria-hidden="true"></div>
-          <div class="zone-title">Spinner</div>
+          <div class="zone-title">Phone controller</div>
           <div class="zone-sub"></div>
         </div>
         <div id="r-callout" class="r-callout" aria-live="assertive">
@@ -38,7 +38,7 @@
       <section id="r-start" class="r-layer">
         <div class="r-card">
           <div class="r-big">📱🎡</div>
-          <h1>Your phone spins the wheel</h1>
+          <h1>Phone as controller</h1>
           <p>The wheel turns on the table screen. Here you twist to spin it, then flick to launch the ball.</p>
           <button id="r-connect" class="primary" type="button">Tap to connect</button>
           <p class="r-small">On iPhone, allow motion access when asked.</p>
@@ -54,6 +54,6 @@
         </div>
       </section>
     </div>
-    <script type="module" src="/src/remote/main.ts"></script>
+    <script type="module" src="/src/phone-controller/main.ts"></script>
   </body>
 </html>

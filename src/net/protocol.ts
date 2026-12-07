@@ -1,8 +1,9 @@
 import type { GameState } from "../game/roulette";
 import type { Spot } from "../game/rules";
 import type { SpinInput, SpinPlan } from "../wheel/spin";
+import { MSG, type PhoneControllerMsg, type PlayerControllerSlotFields, type Role, type SentByPhoneControllerField } from "./wire";
 
-export type { SpinInput, SpinPlan };
+export type { Role, SpinInput, SpinPlan };
 
 export type Player = {
   id: string;
@@ -10,11 +11,7 @@ export type Player = {
   avatarUrl?: string;
   color: string;
   joinedAt: number;
-  /** Id of the phone paired as this player's spinner remote (see SPINNER-REMOTE.md). */
-  remoteId?: string;
-  /** Whether that phone is connected right now. */
-  remoteOnline?: boolean;
-};
+} & PlayerControllerSlotFields; // the player's phone controller, if one is bound (wire.ts, PHONE-CONTROLLER.md)
 
 export type Msg =
   /** peer → host, on (re)connect */
@@ -27,24 +24,17 @@ export type Msg =
   | { t: "bet"; spot: Spot; amount: number }
   /** player → host: take all my chips back */
   | { t: "clear-bets" }
-  /** spinner (or their remote) → host: the ball was launched */
+  /** spinner (or their phone controller) → host: the ball was launched */
   | { t: "spin"; input: SpinInput }
   /** host → all. `game` is the state to show once the ball settles, about `landsInMs` after this arrives. */
   | { t: "spun"; plan: SpinPlan; game: GameState; landsInMs?: number }
-  /** player → host: make this remote id my spinner remote, replacing any other */
-  | { t: "pair"; remoteId: string }
-  /** player → host: forget my spinner remote */
-  | { t: "unpair" }
-  /** remote → host, on (re)connect: please send the current state */
-  | { t: "remote-hello" };
+  /** Binding and unbinding a player's phone controller, and the phone's own hello: see wire.ts. */
+  | PhoneControllerMsg;
 
 export type Target = "host" | "all";
 
-/**
- * `remote` is set by the relay or the PeerJS host when the sender connected
- * as a spinner remote. It is never taken from the sender.
- */
-export type Envelope = { from: string; to: Target; msg: Msg; remote?: boolean };
+/** Whether the sender connected as a phone controller is marked by the transport (wire.ts), never by the sender. */
+export type Envelope = { from: string; to: Target; msg: Msg } & SentByPhoneControllerField;
 
 /** The only message type a non-host may broadcast; transports drop the rest. */
 export const CLIENT_BROADCASTS: ReadonlySet<string> = new Set(["twist"]);
@@ -52,9 +42,7 @@ export const CLIENT_BROADCASTS: ReadonlySet<string> = new Set(["twist"]);
 /** Cosmetic broadcasts that transports rate-limit per sender. */
 export const THROTTLED = "twist";
 
-const MSG_TYPES = new Set(["hello", "state", "twist", "bet", "clear-bets", "spin", "spun", "pair", "unpair", "remote-hello"]);
-
-export type Role = "player" | "remote";
+const MSG_TYPES = new Set(["hello", "state", "twist", "bet", "clear-bets", "spin", "spun", ...Object.values(MSG)]);
 
 /** Light structural validation for anything arriving off the wire. */
 export function isEnvelope(value: unknown): value is Envelope {
