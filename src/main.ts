@@ -4,7 +4,10 @@ import { WheelAudio } from "./audio";
 import { createGame, type GameState } from "./game/roulette";
 import type { Spot } from "./game/rules";
 import { SpinController } from "./input/controller";
-import { newIdentity } from "./net/identityKey";
+import { TvFocus, focusableIn } from "./hub/focus";
+import { backToGamesUrl, hubPhoneUrl, sendPhonesTo, takeHandoff } from "./hub/play-handoff.js";
+import { clearHubSession, nameWithoutAsking, saveHubSession, shouldBindHubPhone, startHubSession, tabStore } from "./hub/session";
+import { newIdentity, playerIdFromKey } from "./net/identityKey";
 import { PeerJsTransport } from "./net/peerjs";
 import { peerOptions } from "./net/peerOptions";
 import type { Player, SpinInput } from "./net/protocol";
@@ -26,7 +29,13 @@ const AFTER_LANDING_MS = 1_600;
 /** Don't re-send a bind the host hasn't reflected yet more often than this. */
 const REBIND_MS = 3_000;
 
+/** How long the phone controller gets to leave for the hub's phone page before the TV goes back to the hub. */
+const GAMES_PHONE_HEAD_START_MS = 300;
+
 async function boot() {
+  // Opened from the House Tandem games hub? Read (and remove) the hub's room before anything picks a room code.
+  const store = tabStore();
+  const hubSession = startHubSession(takeHandoff(), document.referrer, store, inDiscord);
   const audio = new WheelAudio();
   const transportKind = transportChoice();
   let roomId = "";
@@ -88,12 +97,38 @@ async function boot() {
       disconnectPhone: () => {
         room?.unbindPlayerControllerSlot();
         phoneController = null;
+        if (hubSession?.phoneKey) {
+          delete hubSession.phoneKey;
+          saveHubSession(store, hubSession);
+        }
         ui.hidePhoneSheet();
       },
+      backToGames: () => goToGames(),
     },
     audio.muted,
   );
   document.addEventListener("pointerdown", () => audio.unlock(), { capture: true });
+
+  // ---- TV focus: a phone controller's Menu D-pad, the arrow keys or a gamepad move through the menus ----
+  const topbar = document.querySelector<HTMLElement>(".topbar");
+  const focus = new TvFocus({
+    candidates: () => {
+      // The open card (phone sheet first, it sits on top) with the top bar, else the betting table and spin buttons.
+      const card = ["phone-sheet", "name-prompt", "match-over", "lobby"].map((id) => document.getElementById(id)).find((el) => el && !el.hidden);
+      if (card?.id === "phone-sheet") return focusableIn([card]);
+      return focusableIn(card ? [card, topbar] : [topbar, document.querySelector<HTMLElement>(".bottom")]);
+    },
+    preferred: (list) =>
+      list.find((el) => el.closest(".card-layer") && el.classList.contains("primary")) ??
+      list.find((el) => el.id === "quick-spin" || el.id === "use-phone") ??
+      list.find((el) => el.classList.contains("spot")) ??
+      null,
+    back: () => {
+      if (ui.phoneSheetOpen) ui.hidePhoneSheet();
+    },
+  });
+  focus.attachKeyboard();
+  focus.attachGamepads();
 
   // Keep the wheel in the space above the betting table.
   const footer = document.querySelector<HTMLElement>(".bottom")!;
@@ -113,7 +148,8 @@ async function boot() {
     }
   } else {
     roomId = standaloneRoom();
-    let name = storedName();
+    // A hub table doesn't stop for a keyboard (see nameWithoutAsking), so it never needs the reload below either.
+    let name = nameWithoutAsking(storedName(), !!hubSession);
     if (!name) {
       name = await ui.askName("");
       storeName(name);
@@ -125,10 +161,11 @@ async function boot() {
         return;
       }
     }
-    self = { ...(await newIdentity()), name };
+    self = { ...(await newIdentity()), name, ...(hubSession ? { hub: true } : {}) };
   }
   ui.removeNamePrompt(); // no-op if already gone; see removeNamePrompt
   ui.setRoom(roomId, !inDiscord);
+  ui.showBackToGames(!!hubSession);
   // Discord lists the Terms and Privacy links on the app's own page; plain links can't leave the Activity frame.
   document.getElementById("legal-links")!.hidden = inDiscord;
   // Motion is blocked in Discord; there the 📱 phone controller page has the same link.
@@ -201,9 +238,50 @@ async function boot() {
       const { id, key } = await newIdentity();
       phoneController = { id, key, sentAt: Date.now() };
       room.bindPlayerControllerSlot(id);
+      if (hubSession) {
+        // A reload of a hub table binds this one again.
+        hubSession.phoneKey = key;
+        saveHubSession(store, hubSession);
+      }
     }
     ui.openPhoneSheet();
     paintPhoneSheet();
+  }
+
+  /**
+   * Hub table: bind a phone controller to our player exactly as 📱 does, then
+   * send the hub's first phone to its page. Only that phone becomes ours (one
+   * phone per player); the hub's other phones stay on the hub's phone page.
+   * After a reload this binds the same key again, and sends nothing.
+   */
+  let hubBindStarted = false;
+  async function bindHubPhone() {
+    if (!hubSession || hubBindStarted || phoneController || !shouldBindHubPhone(hubSession)) return;
+    hubBindStarted = true;
+    const key = hubSession.phoneKey ?? (await newIdentity()).key;
+    const id = await playerIdFromKey(key);
+    if (phoneController) return; // 📱 got there first
+    phoneController = { id, key, sentAt: Date.now() };
+    r.bindPlayerControllerSlot(id);
+    hubSession.phoneKey = key;
+    saveHubSession(store, hubSession);
+    if (hubSession.phonesSent) return;
+    const link = phoneControllerLink(roomId, transportKind, key);
+    const sent = await sendPhonesTo(hubSession.room, (order) => (order === 0 ? link : null));
+    hubSession.phonesSent = true;
+    saveHubSession(store, hubSession);
+    ui.hint(sent.length ? "📱 Your phone is on its way. Tap to connect on it." : "Tap 📱 to connect a phone controller", 4000);
+  }
+
+  /** "← Games": send our phone controller to the hub's phone page, then the TV back to the hub, both with the hub's room. */
+  let leavingForGames = false;
+  function goToGames() {
+    if (!hubSession || leavingForGames) return;
+    leavingForGames = true;
+    const { room: hubRoom, hub } = hubSession;
+    if (phoneController) room?.sendPhoneControllerTo(phoneController.id, hubPhoneUrl(hubRoom, hub));
+    clearHubSession(store);
+    setTimeout(() => location.assign(backToGamesUrl(hubRoom, hub)), GAMES_PHONE_HEAD_START_MS);
   }
 
   /** The host may have lost our slot (e.g. we were dropped and rejoined); quietly bind it again. */
@@ -276,6 +354,7 @@ async function boot() {
   r.on("state", (p, game) => {
     players = p;
     if (!spinning) shown = game;
+    if (me()) void bindHubPhone();
     keepSlotBound();
     const available = phoneAvailable();
     if (available !== phoneWasAvailable) {
@@ -320,6 +399,9 @@ async function boot() {
   });
 
   r.on("role", () => refresh());
+  // Our phone controller's Menu (the Room only passes on presses from the phone bound to us).
+  r.on("nav", (a) => focus.act(a));
+  r.on("games", () => goToGames());
   r.on("status", (s) => ui.showPhoneControllerButton(s.kind === "connected"));
   r.on("status", (s) => ui.status(s, transportKind === "peerjs" && s.kind === "failed" ? inviteLink(roomId, "relay") : undefined));
 

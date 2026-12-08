@@ -37,6 +37,8 @@ export type UIHandlers = {
   openPhoneSheet: () => void;
   newPhoneControllerLink: () => void;
   disconnectPhone: () => void;
+  /** "← Games": back to the House Tandem games hub (shown only on a table the hub opened). */
+  backToGames: () => void;
 };
 
 /** The phone-as-controller sheet's contents. See PHONE-CONTROLLER.md. */
@@ -135,6 +137,7 @@ export class UI {
     $("lobby-phone").addEventListener("click", () => handlers.openPhoneSheet());
     $("phone-sheet-new").addEventListener("click", () => handlers.newPhoneControllerLink());
     $("phone-sheet-disconnect").addEventListener("click", () => handlers.disconnectPhone());
+    $("back-to-games").addEventListener("click", () => handlers.backToGames());
     $("phone-sheet-close").addEventListener("click", () => this.hidePhoneSheet());
     $("phone-sheet").addEventListener("click", (e) => e.target === $("phone-sheet") && this.hidePhoneSheet());
     $("phone-sheet-copy").addEventListener("click", () => this.copyPhoneControllerLink());
@@ -372,6 +375,10 @@ export class UI {
 
   showEnableMotion(show: boolean) {
     $("enable-motion").hidden = !show;
+  }
+
+  showBackToGames(show: boolean) {
+    $("back-to-games").hidden = !show;
   }
 
   showPhoneControllerButton(show: boolean) {

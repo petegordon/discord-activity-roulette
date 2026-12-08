@@ -19,11 +19,18 @@ export type Player = {
   phoneControllerId?: string;
   /** Whether that phone controller is Available (connected) right now. */
   phoneControllerAvailable?: boolean;
+  /** This player's screen came from the House Tandem games hub, so their phone controller offers "← Games". */
+  hub?: true;
 };
+
+/** What a phone controller's Menu D-pad sends to its player's screen. */
+export const NAV_ACTIONS = ["up", "down", "left", "right", "ok", "back"] as const;
+export type NavAction = (typeof NAV_ACTIONS)[number];
+export const isNavAction = (a: unknown): a is NavAction => (NAV_ACTIONS as readonly unknown[]).includes(a);
 
 export type Msg =
   /** peer → host, on (re)connect */
-  | { t: "hello"; player: { name: string; avatarUrl?: string } }
+  | { t: "hello"; player: { name: string; avatarUrl?: string; hub?: true } }
   /** host → all, whenever players or game change outside a spin */
   | { t: "state"; players: Player[]; game: GameState; hostId: string }
   /** spinner → all, ~15 Hz while twisting: the wheel's angular velocity (rad/s). Cosmetic. */
@@ -41,15 +48,25 @@ export type Msg =
   /** player → host: unbind my phone controller */
   | { t: "unbind-phone-controller" }
   /** phone controller → host, on (re)connect: please send the current state */
-  | { t: "phone-controller-hello" };
+  | { t: "phone-controller-hello" }
+  /** phone controller → all: a Menu D-pad press, for the screen of the player whose slot holds it */
+  | { t: "nav"; a: NavAction }
+  /** phone controller → all: "← Games" (back to the games hub), for the screen of the player whose slot holds it */
+  | { t: "games" }
+  /** player → all: send my phone controller (and only it) to this page, e.g. back to the games hub */
+  | { t: "go"; phoneControllerId: string; url: string };
 
 export type Target = "host" | "all";
 
 /** `phoneController`: the sender connected as a phone controller. Set by the relay or the PeerJS host, never taken from the sender. */
 export type Envelope = { from: string; to: Target; msg: Msg; phoneController?: boolean };
 
-/** The only message type a non-host may broadcast; transports drop the rest. */
-export const CLIENT_BROADCASTS: ReadonlySet<string> = new Set(["twist"]);
+/**
+ * The only message types a non-host may broadcast; transports drop the rest.
+ * nav, games and go pass between a player's screen and that player's own phone
+ * controller, and neither need be the host; the receiving Room checks the sender.
+ */
+export const CLIENT_BROADCASTS: ReadonlySet<string> = new Set(["twist", "nav", "games", "go"]);
 
 /** Cosmetic broadcasts that transports rate-limit per sender. */
 export const THROTTLED = "twist";
@@ -65,6 +82,9 @@ const MSG_TYPES = new Set([
   "bind-phone-controller",
   "unbind-phone-controller",
   "phone-controller-hello",
+  "nav",
+  "games",
+  "go",
 ]);
 
 /** Light structural validation for anything arriving off the wire. */

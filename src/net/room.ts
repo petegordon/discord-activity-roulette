@@ -1,7 +1,7 @@
 import { HostAuthority } from "../game/host";
 import { createGame, type GameState } from "../game/roulette";
 import type { Spot } from "../game/rules";
-import type { Envelope, Msg, Player, Role, SpinInput, SpinPlan } from "./protocol";
+import { isNavAction, type Envelope, type Msg, type NavAction, type Player, type Role, type SpinInput, type SpinPlan } from "./protocol";
 import { ROLE } from "./wire";
 import { MAX_WHEEL } from "../wheel/spin";
 import { Emitter, type Transport, type TransportStatus } from "./transport";
@@ -11,6 +11,8 @@ export const RECONNECT_GRACE_MS = 8_000;
 const PRUNE_CHECK_MS = 1_000;
 /** Spacing between successive players' attempts to claim host. */
 const SUCCESSION_STEP_MS = 1_500;
+/** Longest page address a "go" may carry. */
+const MAX_GO_URL = 2_000;
 
 export type RoomEvents = {
   state: (players: Player[], game: GameState) => void;
@@ -18,13 +20,20 @@ export type RoomEvents = {
   twist: (from: string, rate: number) => void;
   status: (status: TransportStatus) => void;
   role: (isHost: boolean) => void;
+  /** Player only: a Menu D-pad press from our own phone controller. */
+  nav: (action: NavAction) => void;
+  /** Player only: our own phone controller pressed "← Games". */
+  games: () => void;
+  /** Phone controller only: the player whose slot holds us sends us to this page. Check the address before opening it. */
+  go: (url: string) => void;
 };
 
 /**
  * `key` proves ownership of `id` (see identityKey.ts) and is never broadcast.
  * `ticket` admits a player to a Discord room on the relay (worker/src/roomTicket.ts).
+ * `hub`: this screen came from the House Tandem games hub (sent in hello).
  */
-export type Self = { id: string; key: string; name: string; avatarUrl?: string; ticket?: string };
+export type Self = { id: string; key: string; name: string; avatarUrl?: string; ticket?: string; hub?: boolean };
 
 /**
  * Glues a transport to the game. Whoever is host runs a HostAuthority and
@@ -44,6 +53,8 @@ export class Room {
   /** Host only: players we haven't heard from on the transport, and since when. */
   private missingSince = new Map<string, number>();
   private pruneTimer: ReturnType<typeof setInterval> | undefined;
+  /** Host only: who the transport last said is connected (players and phone controllers), once it has said. */
+  private connected: Set<string> | null = null;
 
   constructor(
     private readonly transport: Transport,
@@ -117,6 +128,21 @@ export class Room {
     this.request({ t: "unbind-phone-controller" });
   }
 
+  /** Phone controller: a Menu D-pad press for our player's screen. */
+  nav(a: NavAction) {
+    this.transport.send({ t: "nav", a }, "all");
+  }
+
+  /** Phone controller: "← Games" for our player's screen. */
+  games() {
+    this.transport.send({ t: "games" }, "all");
+  }
+
+  /** Player: send our phone controller to `url` (its page checks the address). */
+  sendPhoneControllerTo(phoneControllerId: string, url: string) {
+    this.transport.send({ t: "go", phoneControllerId, url }, "all");
+  }
+
   /** The player whose turn it is to spin, or the phone controller bound to them. */
   isSpinner(id: string) {
     const spinner = this.game.spinnerId;
@@ -126,8 +152,15 @@ export class Room {
   }
 
   private request(msg: Msg) {
-    if (this.authority) this.broadcast(this.authority.handle(this.self.id, msg));
+    if (this.authority) this.hostHandle(this.self.id, msg, false);
     else this.transport.send(msg, "host");
+  }
+
+  /** Host only: run a request. A phone controller bound while it is already connected (a reloaded table) is Available at once. */
+  private hostHandle(from: string, msg: Msg, fromPhoneController: boolean) {
+    if (!this.authority) return;
+    this.broadcast(this.authority.handle(from, msg, fromPhoneController));
+    if (msg.t === "bind-phone-controller" && this.connected) this.broadcast(this.authority.updatePhoneControllerAvailability(this.connected));
   }
 
   /** Send to everyone else and apply locally, in that order. */
@@ -157,12 +190,33 @@ export class Room {
       if (this.isSpinner(env.from)) this.events.emit("twist", env.from, rate);
       return;
     }
+    if (msg.t === "nav" || msg.t === "games") {
+      // Only from the phone controller bound to our own player (the transport, not the sender, says it is a phone controller).
+      const mine = this.players.find((p) => p.id === this.self.id);
+      if (this.role !== ROLE.player || env.phoneController !== true || !mine?.phoneControllerId || env.from !== mine.phoneControllerId) return;
+      if (msg.t === "games") this.events.emit("games");
+      else if (isNavAction(msg.a)) this.events.emit("nav", msg.a);
+      return;
+    }
+    if (msg.t === "go") {
+      // Only for us, and only from the player whose slot holds us.
+      const owner = this.players.find((p) => p.phoneControllerId === this.self.id);
+      if (this.role !== ROLE.phoneController || env.phoneController === true || !owner || env.from !== owner.id) return;
+      if (msg.phoneControllerId !== this.self.id || typeof msg.url !== "string" || msg.url.length > MAX_GO_URL) return;
+      this.events.emit("go", msg.url);
+      return;
+    }
     if (env.to === "host") {
-      if (this.authority) this.broadcast(this.authority.handle(env.from, msg, env.phoneController === true));
+      this.hostHandle(env.from, msg, env.phoneController === true);
       return;
     }
     // Only the host broadcasts state and spins (transports enforce this too).
     if (!this.authority) this.apply(msg);
+  }
+
+  /** What we say about ourselves on joining. `hub` is left out unless set, so the wire is unchanged for everyone else. */
+  private helloPlayer(): { name: string; avatarUrl?: string; hub?: true } {
+    return { name: this.self.name, avatarUrl: this.self.avatarUrl, ...(this.self.hub ? { hub: true as const } : {}) };
   }
 
   private onHostChange(isHost: boolean) {
@@ -172,6 +226,7 @@ export class Room {
       this.events.emit("role", false);
       return;
     }
+    this.connected = null;
     if (isHost) {
       const authority = new HostAuthority({ selfId: this.self.id });
       const previousHost = this.hostId;
@@ -185,12 +240,12 @@ export class Room {
       this.authority = authority;
       clearInterval(this.pruneTimer);
       this.pruneTimer = setInterval(() => this.prune(), PRUNE_CHECK_MS);
-      this.broadcast(authority.join(this.self.id, { name: this.self.name, avatarUrl: this.self.avatarUrl }));
+      this.broadcast(authority.join(this.self.id, this.helloPlayer()));
     } else {
       this.authority = null;
       this.missingSince.clear();
       clearInterval(this.pruneTimer);
-      this.transport.send({ t: "hello", player: { name: this.self.name, avatarUrl: this.self.avatarUrl } }, "host");
+      this.transport.send({ t: "hello", player: this.helloPlayer() }, "host");
     }
     this.events.emit("role", isHost);
   }
@@ -199,6 +254,7 @@ export class Room {
   private onPeers(ids: string[]) {
     if (!this.authority) return;
     const present = new Set(ids);
+    this.connected = present;
     this.broadcast(this.authority.updatePhoneControllerAvailability(present));
     const t = this.now();
     for (const p of this.authority.players) {
