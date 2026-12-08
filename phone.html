@@ -14,6 +14,7 @@
       <header class="r-top">
         <div id="r-me" class="r-me"></div>
         <div class="r-top-right">
+          <button id="r-menu-btn" class="r-menu-btn" type="button" aria-expanded="false" aria-controls="r-menu">Menu</button>
           <button id="r-mute" class="r-icon" type="button" aria-label="Mute sounds">🔊</button>
           <div id="r-conn" class="r-conn">Offline</div>
         </div>
@@ -31,6 +32,23 @@
           <div class="callout-sub"></div>
         </div>
         <div id="r-hint" class="r-hint" aria-live="polite"></div>
+
+        <!-- The table's menus, steered from here: the D-pad moves the focus ring on the table screen. -->
+        <section id="r-menu" class="r-menu" aria-label="Menu" hidden>
+          <p class="r-menu-title">Steer the table's menus</p>
+          <div class="r-dpad">
+            <button type="button" class="r-nav up" data-nav="up" aria-label="Up">▲</button>
+            <button type="button" class="r-nav left" data-nav="left" aria-label="Left">◀</button>
+            <button type="button" class="r-nav ok" data-nav="ok">OK</button>
+            <button type="button" class="r-nav right" data-nav="right" aria-label="Right">▶</button>
+            <button type="button" class="r-nav down" data-nav="down" aria-label="Down">▼</button>
+          </div>
+          <div class="r-menu-row">
+            <button type="button" class="r-menu-wide" data-nav="back">Back</button>
+            <button id="r-games" type="button" class="r-menu-wide" hidden>← Games</button>
+          </div>
+          <button id="r-menu-close" type="button" class="primary">Close</button>
+        </section>
       </main>
 
       <ol id="r-scores" class="r-scores" aria-label="Chips"></ol>

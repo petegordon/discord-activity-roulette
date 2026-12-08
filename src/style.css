@@ -957,3 +957,12 @@ input:focus-visible {
     right: 640px;
   }
 }
+
+/* ---------- TV focus ring (src/hub/focus.ts) ---------- */
+
+/* Moved by a phone controller's Menu D-pad, the arrow keys or a gamepad; must read from across the room. */
+.tv-focus {
+  outline: 3px solid var(--gold) !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px rgba(242, 193, 78, 0.35);
+}

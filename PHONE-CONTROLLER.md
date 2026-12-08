@@ -31,12 +31,19 @@ Discord runs Activities in a cross-origin iframe that isn't delegated the `accel
 - On your turn: **HOLD & TWIST**. A little wheel on the phone turns with your twist while the real one turns on the table. Then **NOW FLICK!** launches the ball.
 - The phone shows the result only once the ball lands at the table (`landsInMs`), so it never spoils the spin.
 - It keeps the screen awake while connected.
+- **Menu** (top bar) opens a D-pad (▲ ◀ OK ▶ ▼) and **Back** that steer the table's menus: a focus ring moves on the table screen and OK clicks what it is on (lobby, betting table, rematch, the 📱 sheet). Gestures are off while the Menu is open. On a table opened from the games hub it also has **← Games**.
+
+## From the games hub (play.housetandem.com)
+
+The hub opens Roulette with its room in the fragment (`#play=1.…`, read by `src/hub/play-handoff.js`, a copy of the lab's `play/site/handoff.js`). The table remembers it for the tab (`sessionStorage` `roulette.hub`), plays as the saved name or "TV" without asking, keeps its own room and relay, binds a phone controller exactly as 📱 does, and sends the hub's first phone that phone controller's link. The hub's other phones stay on the hub. A reload of the table binds the same phone controller again and sends nothing to the hub.
+
+**← Games** (top bar on the table, or in the phone's Menu) sends the phone controller `go` with the hub's phone page, then takes the table back to the hub with the hub's room, so the hub gets its phones back. The phone opens a `go` address only if it is on a House Tandem site or the hub (`isAllowedPhoneUrl`).
 
 ## Identity, slots, and what a phone controller may do
 
 - The table makes a random key; the phone controller's id is derived from it (`src/net/identityKey.ts`). The key travels in the link's `#` fragment, which browsers never send to servers, and the phone moves it to `sessionStorage` and out of the address bar.
 - The host binds the phone controller to the player and unbinds it (`bindPlayerControllerSlot` / `unbindPlayerControllerSlot`). A phone controller is in at most one slot, and a player's new slot replaces their old one.
-- A phone controller can only ask for the state, `twist` (cosmetic, only relayed while its player is the spinner) and `spin` for its player on their turn. It can't bet, join as a player, or become host. Both transports mark phone controller connections; the sender can't claim it.
+- A phone controller can only ask for the state, send its own player's screen Menu presses (`nav`, `games`), `twist` (cosmetic, only relayed while its player is the spinner) and `spin` for its player on their turn. It can't bet, join as a player, or become host. Both transports mark phone controller connections; the sender can't claim it.
 - Anyone with the link can spin for you, so the sheet warns not to show the code on a stream.
 
 ## Names on the wire
@@ -48,6 +55,10 @@ The wire uses the same words as the code. Every deploy updates the table, the ph
 | bind a PlayerControllerSlot (player → host) | message `{ t: "bind-phone-controller", phoneControllerId }` |
 | unbind it (player → host) | message `{ t: "unbind-phone-controller" }` |
 | the phone controller's hello (phone → host) | message `{ t: "phone-controller-hello" }` |
+| a Menu press (phone → all, acted on only by the screen of the player whose slot holds it) | message `{ t: "nav", a }`, `a` ∈ up, down, left, right, ok, back |
+| "← Games" (phone → all, same rule) | message `{ t: "games" }` |
+| send the phone controller to a page (player → all, acted on only by that player's phone controller) | message `{ t: "go", phoneControllerId, url }` |
+| the player's screen came from the games hub | `hub: true` on the player's `hello` and in `state` |
 | a player's slot: its phone controller's id | `phoneControllerId` on the player in `state` |
 | that phone controller is Available | `phoneControllerAvailable` on the player in `state` |
 | the sender is a phone controller | `phoneController: true` on the envelope |
@@ -71,3 +82,5 @@ A page loaded before a deploy keeps its old script until it is reloaded. The rel
 2. Bob connects a phone from the lobby. The phone twists (synthetic `rotationRate.alpha`), sees **NOW FLICK!**, flicks, and the spin is credited to Bob. The phone shows the same result.
 3. The host leaves; Bob takes over and his phone keeps working.
 4. **New link** makes the old phone link stop working.
+
+`scripts/e2e-hub.mjs`: a table opened with a hub room (the hub's pad relay is a stand-in inside the page) sends the hub's phone its link; the phone connects, its Menu moves the table's focus ring and OK starts the game; a reload keeps the hub table; **← Games** sends the table and the phone back to the hub with its room.

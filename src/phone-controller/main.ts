@@ -12,6 +12,8 @@ import { Room } from "../net/room";
 import type { TransportStatus } from "../net/transport";
 import { apiBase, debug } from "../platform/env";
 import { fmt, spinCallout } from "../ui";
+import { isAllowedPhoneUrl } from "../hub/play-handoff.js";
+import { isNavAction } from "../net/protocol";
 import { parsePhoneControllerLink } from "./link";
 
 /**
@@ -79,6 +81,25 @@ function boot() {
   let spinSeq = 0;
   let wasMyTurn = false;
   let hintTimer: ReturnType<typeof setTimeout> | undefined;
+  /** The Menu sheet is open: its D-pad steers the table's menus, and gestures are off. */
+  let menuOpen = false;
+
+  const setMenu = (open: boolean) => {
+    menuOpen = open;
+    $("r-menu").hidden = !open;
+    $("r-menu-btn").setAttribute("aria-expanded", String(open));
+    render();
+  };
+  $("r-menu-btn").addEventListener("click", () => setMenu(!menuOpen));
+  $("r-menu-close").addEventListener("click", () => setMenu(false));
+  for (const b of $("r-menu").querySelectorAll<HTMLElement>("[data-nav]")) {
+    b.addEventListener("click", () => {
+      const a = b.dataset.nav;
+      if (isNavAction(a)) room?.nav(a);
+      if ("vibrate" in navigator) navigator.vibrate(10);
+    });
+  }
+  $("r-games").addEventListener("click", () => room?.games());
 
   const hint = (text: string) => {
     $("r-hint").textContent = text;
@@ -192,8 +213,10 @@ function boot() {
       $("r-message").hidden = true;
     }
 
+    // "← Games" only once the table says the games hub opened it.
+    $("r-games").hidden = !mine?.hub;
     const turn = myTurn();
-    controller?.setEnabled(turn, 0);
+    controller?.setEnabled(turn && !menuOpen, 0);
     if (!turn) paintWheel(0);
     if (turn && !wasMyTurn && "vibrate" in navigator) navigator.vibrate([40, 60, 40]);
     wasMyTurn = turn;
@@ -277,6 +300,10 @@ function boot() {
     const r = new Room(transport, { id: selfId, key: key!, name: "phone controller" }, Date.now, ROLE.phoneController);
     room = r;
     r.on("status", status);
+    // The table sends this phone elsewhere (back to the games hub); only to an address we trust.
+    r.on("go", (url) => {
+      if (isAllowedPhoneUrl(url, location.origin)) location.assign(url);
+    });
     r.on("state", (p, game) => {
       players = p;
       gotState = true;
